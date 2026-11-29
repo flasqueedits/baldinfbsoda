@@ -246,13 +246,19 @@ namespace BaldiInfiniteBsoda
 			if (_label.color.a < 1f) _label.color = Color.white;
 		}
 
-		/// <summary>Godmode prefix'i: aktifse orijinal trigger metodunu bloklar.</summary>
+		/// <summary>
+		/// Godmode prefix'i: aktifse orijinal trigger metodunu bloklar.
+		/// Jailbreak aktifse de bloklar — böylece sweeping/hugging/jumpRope
+		/// flag'leri oyun tarafından TEKRAR true yapılamaz (asıl hata buydu).
+		/// </summary>
 		internal static class GodmodePrefix
 		{
 			public static bool Prefix()
 			{
-				// true = orijinal çalışsın; false = blokla (godmode aktifken NPC dokunamaz).
-				return !Active;
+				// true = orijinal çalışsın; false = blokla.
+				if (Active) return false;                       // godmode
+				if (ExtraCheats.JailbreakActive) return false;   // hapishane kaçışı
+				return true;
 			}
 		}
 	}

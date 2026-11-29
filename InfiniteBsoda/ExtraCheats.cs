@@ -414,6 +414,20 @@ namespace BaldiInfiniteBsoda
 			catch { }
 		}
 
+		/// <summary>Bir MonoBehaviour alanındaki GameObject/Behaviour'ı aç/kapat (jailbreak için).</summary>
+		private static void SetObjectActiveOn(MonoBehaviour target, string fieldName, bool active)
+		{
+			if (target == null) return;
+			try
+			{
+				FieldInfo f = AccessTools.Field(target.GetType(), fieldName);
+				object o = f?.GetValue(target);
+				if (o is GameObject go) { go.SetActive(active); return; }
+				if (o is Behaviour b) { b.enabled = active; }
+			}
+			catch { }
+		}
+
 		/// <summary>Verilen MonoBehaviour üzerinde parametresiz metot çağırır.</summary>
 		private static void InvokeOn(MonoBehaviour target, string[] names)
 		{
@@ -726,6 +740,7 @@ namespace BaldiInfiniteBsoda
 		public static void ToggleJailbreak()
 		{
 			JailbreakActive = !JailbreakActive;
+			if (JailbreakActive) ApplyJailbreak(); // hemen uygula, bir kare bekleme
 			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Jailbreak (sweeping/hugging/jump-rope): ", "Hapishane kaçışı (süpürme/sarılma/ip atlama): ") + L.OnOff(JailbreakActive));
 		}
 
@@ -733,9 +748,14 @@ namespace BaldiInfiniteBsoda
 		{
 			if (!JailbreakActive || !GameAccess.HasPlayer) return;
 			var p = GameAccess.Player;
+			// Flag'leri her kare temizle (trigger'lar Godmode prefix'i ile bloklu).
 			SetBoolField(p, "sweeping", false);
 			SetBoolField(p, "hugging", false);
 			SetBoolField(p, "jumpRope", false);
+			// Zorla tutan oyun nesnelerini de kapat:
+			//   ActivateJumpRope() coroutine'ini tetikleyenler, sweep/hug trigger'ları
+			foreach (var name in new[] { "jumpRopeScreen", "gottaSweep", "firstPrizeTransform" })
+				SetObjectActiveOn(p, name, false);
 			// Zorla tutulan NPC ajanlarını durdur (gottaSweep / firstPrize)
 			foreach (var name in new[] { "gottaSweep", "firstPrize" })
 			{

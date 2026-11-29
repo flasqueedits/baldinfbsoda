@@ -1,5 +1,15 @@
-ULTIMATE BALDI CHEAT! v2.8.0
+ULTIMATE BALDI CHEAT! v2.8.1
 =============================
+
+BUGFIX - HAPISHANE KAÇIŞI (F1):
+- Asil sorun: oyun sweeping/hugging/jumpRope flag'lerini her kare trigger
+  metodlarinda TEKRAR true yapiyordu; biz sadece false yaziyorduk.
+- Cozum: Godmode'un OnTriggerEnter/Stay/Exit prefix'i artik JAILBREAK
+  aktifken DE orijinal metodu blokluyor -> flag'ler geri set edilemiyor.
+- Ayrica jumpRopeScreen/gottaSweep/firstPrizeTransform nesneleri kapatiliyor
+  ve engage aninda hemen ApplyJailbreak() cagriliyor.
+
+ONCEKI (2.8.0):
 
 YENI (2.8.0):
 - ANTI-CHEAT / STEALTH (\) : tum loglari bastirir, konsol overlay'ini ve
