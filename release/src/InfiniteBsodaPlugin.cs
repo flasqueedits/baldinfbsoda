@@ -27,7 +27,7 @@ namespace BaldiInfiniteBsoda
 	{
 		public const string PluginGuid = "com.mod.baldi.infinitebsoda";
 		public const string PluginName = "ULTIMATE BALDI CHEAT!";
-		public const string PluginVersion = "2.5.0";
+		public const string PluginVersion = "2.6.0";
 
 		internal static ManualLogSource Log;
 		internal static BaldiInfiniteBsodaPlugin Instance;
@@ -67,6 +67,13 @@ namespace BaldiInfiniteBsoda
 		private ConfigEntry<KeyCode> _keyTeleport;
 		private ConfigEntry<KeyCode> _keyWallhack;
 		private ConfigEntry<KeyCode> _keyCalm;
+		private ConfigEntry<KeyCode> _keyJailbreak;
+		private ConfigEntry<KeyCode> _keyNoDetention;
+		private ConfigEntry<KeyCode> _keyPlaytimeSkip;
+		private ConfigEntry<KeyCode> _keyBoots;
+		private ConfigEntry<KeyCode> _keyBlackSky;
+		private ConfigEntry<KeyCode> _keyAlarm;
+		private ConfigEntry<float> _bootsHeight;
 
 		// Yeni hile config'leri (2.4.0)
 		private ConfigEntry<KeyCode> _keyHighJump;
@@ -111,6 +118,15 @@ namespace BaldiInfiniteBsoda
 			_keyTeleport = Config.Bind("Keys", "Teleport", KeyCode.G, "Teleport forward hotkey");
 			_keyWallhack = Config.Bind("Keys", "Wallhack", KeyCode.H, "Wallhack hotkey");
 			_keyCalm = Config.Bind("Keys", "CalmBaldi", KeyCode.C, "Calm Baldi hotkey");
+
+			// Yeni hile tuşları (2.6.0)
+			_keyJailbreak = Config.Bind("Keys", "Jailbreak", KeyCode.F1, "Jailbreak hotkey");
+			_keyNoDetention = Config.Bind("Keys", "NoDetention", KeyCode.F2, "No detention hotkey");
+			_keyPlaytimeSkip = Config.Bind("Keys", "PlaytimeSkip", KeyCode.F3, "Playtime skip hotkey");
+			_keyBoots = Config.Bind("Keys", "Boots", KeyCode.U, "Spring boots hotkey");
+			_keyBlackSky = Config.Bind("Keys", "BlackSky", KeyCode.I, "Black sky hotkey");
+			_keyAlarm = Config.Bind("Keys", "AlarmControl", KeyCode.O, "Alarm clock control hotkey");
+			_bootsHeight = Config.Bind("6_Extra", "BootsHeight", 3f, "Spring boots jump height");
 
 			// Yeni hile tuşları (2.4.0)
 			_keyHighJump = Config.Bind("Keys", "HighJump", KeyCode.V, "High jump / low gravity hotkey");
@@ -158,6 +174,7 @@ namespace BaldiInfiniteBsoda
 			ExtraCheats.NotebookCount = Mathf.Max(0, _notebooks.Value);
 			ExtraCheats.JumpMultiplier = Mathf.Clamp(_jumpMultiplier.Value, 1f, 8f);
 			ExtraCheats.FlySpeed = Mathf.Clamp(_flySpeed.Value, 1f, 40f);
+			ExtraCheats.BootsHeight = Mathf.Clamp(_bootsHeight.Value, 1f, 12f);
 
 			// Her sahne değişiminde log + ilk sahnede açılış splash'i başlat.
 			UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
@@ -294,6 +311,11 @@ namespace BaldiInfiniteBsoda
 			ExtraCheats.ApplyFov();
 			ExtraCheats.ApplyFly();
 			ExtraCheats.ApplyAutoNotebooks();
+			ExtraCheats.ApplyJailbreak();
+			ExtraCheats.ApplyNoDetention();
+			ExtraCheats.ApplyPlaytimeSkip();
+			ExtraCheats.ApplyBoots();
+			ExtraCheats.ApplyAlarmControl();
 		}
 
 		private void OnGUI()
@@ -335,6 +357,14 @@ namespace BaldiInfiniteBsoda
 			if (KeyDown(_keyExit.Value)) ExtraCheats.TeleportToExit();
 			if (KeyDown(_keyDebug.Value)) ToggleDebugMode();
 			if (KeyDown(_keyEndless.Value)) ToggleEndlessMode();
+
+			// Yeni hileler (2.6.0)
+			if (KeyDown(_keyJailbreak.Value)) ExtraCheats.ToggleJailbreak();
+			if (KeyDown(_keyNoDetention.Value)) ExtraCheats.ToggleNoDetention();
+			if (KeyDown(_keyPlaytimeSkip.Value)) ExtraCheats.TogglePlaytimeSkip();
+			if (KeyDown(_keyBoots.Value)) ExtraCheats.ToggleBoots();
+			if (KeyDown(_keyBlackSky.Value)) ExtraCheats.ToggleBlackSky();
+			if (KeyDown(_keyAlarm.Value)) ExtraCheats.ToggleAlarmControl();
 		}
 
 		// Splash tamamen kaldırıldı (kullanıcı isteği): açılışta yazı gösterilmez.
@@ -444,6 +474,7 @@ namespace BaldiInfiniteBsoda
 
 		public void SetJumpMultiplier(float v) { _jumpMultiplier.Value = Mathf.Clamp(v, 1f, 8f); ExtraCheats.SetJumpMultiplier(_jumpMultiplier.Value); }
 		public void SetFlySpeed(float v) { _flySpeed.Value = Mathf.Clamp(v, 1f, 40f); ExtraCheats.FlySpeed = _flySpeed.Value; }
+		public void SetBootsHeight(float v) { _bootsHeight.Value = Mathf.Clamp(v, 1f, 12f); ExtraCheats.SetBootsHeight(_bootsHeight.Value); }
 
 		/// <summary>GUI slider'dan ayarları günceller + config'e yazar.</summary>
 		public void SetSpeed(float v) { _speedMultiplier.Value = Mathf.Clamp(v, 1f, 10f); ExtraCheats.SpeedMultiplier = _speedMultiplier.Value; }

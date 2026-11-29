@@ -414,6 +414,25 @@ namespace BaldiInfiniteBsoda
 			catch { }
 		}
 
+		/// <summary>Verilen MonoBehaviour üzerinde parametresiz metot çağırır.</summary>
+		private static void InvokeOn(MonoBehaviour target, string[] names)
+		{
+			if (target == null) return;
+			try
+			{
+				MethodInfo m = AccessTools.Method(target.GetType(), names[0]);
+				if (m != null && m.GetParameters().Length == 0) m.Invoke(target, null);
+			}
+			catch { }
+		}
+
+		private static void SetIntField(object target, string name, int value)
+		{
+			if (target == null) return;
+			try { FieldInfo f = AccessTools.Field(target.GetType(), name); if (f != null && f.FieldType == typeof(int)) f.SetValue(target, value); }
+			catch { }
+		}
+
 		private static void SetBoolField(object target, string name, bool value)
 		{
 			if (target == null) return;
@@ -655,6 +674,188 @@ namespace BaldiInfiniteBsoda
 			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Endless mode: ", "Sonsuz mod: ") + L.OnOff(EndlessModeActive));
 		}
 
+		// ======================================================================
+		// YENİ HİLELER (2.6.0) — SLOP dışı, gerçek Mono oyun alanları
+		// ======================================================================
+
+		// ---------------------------------------------------------- jailbreak --
+		public static bool JailbreakActive { get; private set; }
+
+		public static void ToggleJailbreak()
+		{
+			JailbreakActive = !JailbreakActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Jailbreak (sweeping/hugging/jump-rope): ", "Hapishane kaçışı (süpürme/sarılma/ip atlama): ") + L.OnOff(JailbreakActive));
+		}
+
+		public static void ApplyJailbreak()
+		{
+			if (!JailbreakActive || !GameAccess.HasPlayer) return;
+			var p = GameAccess.Player;
+			SetBoolField(p, "sweeping", false);
+			SetBoolField(p, "hugging", false);
+			SetBoolField(p, "jumpRope", false);
+			// Zorla tutulan NPC ajanlarını durdur (gottaSweep / firstPrize)
+			foreach (var name in new[] { "gottaSweep", "firstPrize" })
+			{
+				FieldInfo f = AccessTools.Field(p.GetType(), name);
+				var agent = f?.GetValue(p) as NavMeshAgent;
+				if (agent != null) { agent.speed = 0f; agent.ResetPath(); }
+			}
+			// Playtime'in ip oyununu iptal et.
+			Type playtimeType = AccessTools.TypeByName("PlaytimeScript");
+			if (playtimeType != null)
+				foreach (object obj in UnityEngine.Object.FindObjectsOfType(playtimeType))
+				{
+					var mb = obj as MonoBehaviour;
+					if (mb == null) continue;
+					SetBoolField(mb, "jumpRopeStarted", false);
+					SetBoolField(mb, "playerSpotted", false);
+				}
+		}
+
+		// ---------------------------------------------------------- no detention --
+		public static bool NoDetentionActive { get; private set; }
+
+		public static void ToggleNoDetention()
+		{
+			NoDetentionActive = !NoDetentionActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("No detention: ", "Ceza yok: ") + L.OnOff(NoDetentionActive));
+		}
+
+		public static void ApplyNoDetention()
+		{
+			if (!NoDetentionActive) return;
+			Type type = AccessTools.TypeByName("PrincipalScript");
+			if (type == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(type))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb == null) continue;
+				SetIntField(mb, "detentions", 0);
+				SetBoolField(mb, "angry", false);
+				SetBoolField(mb, "seesRuleBreak", false);
+				SetFloatField(mb, "timeSeenRuleBreak", 0f);
+			}
+		}
+
+		// ---------------------------------------------------------- playtime skip --
+		public static bool PlaytimeSkipActive { get; private set; }
+
+		public static void TogglePlaytimeSkip()
+		{
+			PlaytimeSkipActive = !PlaytimeSkipActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Playtime skip: ", "Playtime atla: ") + L.OnOff(PlaytimeSkipActive));
+		}
+
+		public static void ApplyPlaytimeSkip()
+		{
+			if (!PlaytimeSkipActive) return;
+			Type type = AccessTools.TypeByName("PlaytimeScript");
+			if (type == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(type))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb == null) continue;
+				SetBoolField(mb, "disappointed", true);   // hayal kirikligi -> oyunu birakir
+				SetBoolField(mb, "jumpRopeStarted", false);
+				SetBoolField(mb, "playerSpotted", false);
+				SetFloatField(mb, "playCool", 0f);
+				InvokeOn(mb, new[] { "Disappoint" });
+			}
+		}
+
+		// ---------------------------------------------------------- boots --
+		public static bool BootsActive { get; private set; }
+		public static float BootsHeight = 3f;
+
+		public static void ToggleBoots()
+		{
+			BootsActive = !BootsActive;
+			if (GameAccess.HasPlayer)
+				SetBoolField(GameAccess.Player, "bootsActive", BootsActive);
+			// Oyunun boots efektini baslat/durdur
+			if (GameAccess.HasPlayer)
+				GameAccess.InvokePlayer(new[] { BootsActive ? "ActivateBoots" : "DeactivateBoots" });
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Spring boots: ", "Yaylı ayakkabı: ") + L.OnOff(BootsActive));
+		}
+
+		public static void ApplyBoots()
+		{
+			if (!BootsActive || !GameAccess.HasPlayer) return;
+			var p = GameAccess.Player;
+			SetBoolField(p, "bootsActive", true);
+			FieldInfo h = AccessTools.Field(p.GetType(), "height");
+			if (h != null && h.FieldType == typeof(float))
+			{
+				float current = (float)h.GetValue(p);
+				if (current > 0f && current < BootsHeight) h.SetValue(p, BootsHeight);
+			}
+		}
+
+		public static void SetBootsHeight(float v)
+		{
+			BootsHeight = Mathf.Clamp(v, 1f, 12f);
+			if (BootsActive) ApplyBoots();
+		}
+
+		// ---------------------------------------------------------- black sky --
+		public static bool BlackSkyActive { get; private set; }
+
+		public static void ToggleBlackSky()
+		{
+			BlackSkyActive = !BlackSkyActive;
+			if (GameAccess.HasPlayer)
+			{
+				FieldInfo f = AccessTools.Field(GameAccess.Player.GetType(), "blackSky");
+				var mat = f?.GetValue(GameAccess.Player) as Material;
+				if (mat != null)
+				{
+					// Kara gokyuzu materyalinin rengini degistir (acik/koyu)
+					mat.color = BlackSkyActive ? Color.black : Color.white;
+				}
+			}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Black sky: ", "Kara gökyüzü: ") + L.OnOff(BlackSkyActive));
+		}
+
+		// ---------------------------------------------------------- alarm clock --
+		public static bool AlarmControlActive { get; private set; }
+
+		public static void ToggleAlarmControl()
+		{
+			AlarmControlActive = !AlarmControlActive;
+			if (AlarmControlActive) TriggerAlarm(); // acilir acmaz cal
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Alarm control: ", "Alarm kontrolü: ") + L.OnOff(AlarmControlActive));
+		}
+
+		public static void TriggerAlarm()
+		{
+			Type type = AccessTools.TypeByName("AlarmClockScript");
+			if (type == null) return;
+			int n = 0;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(type))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb == null) continue;
+				SetFloatField(mb, "timeLeft", 0.05f); // hemen cal
+				SetBoolField(mb, "rang", false);
+				InvokeOn(mb, new[] { "Alarm" });
+				n++;
+			}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Alarm triggered: ", "Alarm çalındı: ") + n);
+		}
+
+		public static void ApplyAlarmControl()
+		{
+			if (!AlarmControlActive) return;
+			Type type = AccessTools.TypeByName("AlarmClockScript");
+			if (type == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(type))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb != null) SetFloatField(mb, "lifeSpan", 99999f); // alarm hic bitmesin
+			}
+		}
+
 		/// <summary>Sahne değiştiğinde cache'leri temizle (yeni NPC/Player örnekleri için).</summary>
 		public static void OnSceneChanged()
 		{
@@ -685,6 +886,12 @@ namespace BaldiInfiniteBsoda
 			if (AutoNotebooksActive) ToggleAutoNotebooks();
 			if (DebugModeActive) ToggleDebugMode();
 			if (EndlessModeActive) ToggleEndlessMode();
+			if (JailbreakActive) ToggleJailbreak();
+			if (NoDetentionActive) ToggleNoDetention();
+			if (PlaytimeSkipActive) TogglePlaytimeSkip();
+			if (BootsActive) ToggleBoots();
+			if (BlackSkyActive) ToggleBlackSky();
+			if (AlarmControlActive) ToggleAlarmControl();
 			if (!float.IsNaN(_origGravityY)) Physics.gravity = new Vector3(0f, _origGravityY, 0f);
 			Time.timeScale = 1f;
 		}

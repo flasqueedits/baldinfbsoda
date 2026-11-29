@@ -1,6 +1,6 @@
 # Baldi Infinite BSODA — Cheat Pack (BepInEx Mod)
 
-Baldi's Basics Classic kod tabanına sahip oyunlar için **22 hilelik paket**
+Baldi's Basics Classic kod tabanına sahip oyunlar için **28 hilelik paket**
 (BepInEx 5 + HarmonyX) + oyun içi konsol overlay + AssetStudio tarzı varlık
 ripper'ı. **Sürüm-bağımsız**: oyun sınıfları ve alanları runtime'da reflection
 ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
@@ -40,6 +40,17 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 | **K** | Çıkışa Işınlan | `entrance_0..3` konumuna ışınlanır |
 | **F4** | Debug Modu | Oyunun `debugMode` alanını açar |
 | **Y** | Sonsuz Mod | Baldi'nin `endless` alanını açar |
+
+### Yeni hileler (2.6.0)
+
+| Tuş | Hile | Açıklama |
+|---|---|---|
+| **F1** | Hapishane Kaçışı | Süpürme/sarılma/ip-atlamadan anında kurtul, NPC ajanlarını durdur |
+| **F2** | Ceza Yok | Müdür cezalarını sıfırlar, kızgınlığını kapatır |
+| **F3** | Playtime Atla | Playtime hayal kırıklığına uğratılır, ip oyunu iptal edilir |
+| **U** | Yaylı Ayakkabı | `bootsActive` + zıplama yüksekliği (slider 1-12) |
+| **I** | Kara Gökyüzü | Oyunun `blackSky` materyalini aç/kapat |
+| **O** | Alarm Kontrolü | Alarmı hemen çalar, `lifeSpan`=∞ yapar (bitmez) |
 
 **Diğer kontroller:** `Delete` menü, `F10` konsol overlay, menüdeki **Ayarlar**
 slider'ları ile hız/yavaşlık/eşya ID/FOV/ses perdesi/notebook/atlama/uçma hızı
@@ -117,6 +128,8 @@ dotnet build InfiniteBsoda\InfiniteBsoda.csproj -p:BaldiDir="D:\Games\BenimBaldi
 | `Keys` | `Bsoda` / `Stamina` / `Finale` / `Godmode` | `F6`/`F7`/`F8`/`F9` | Ana hile tuşları |
 | `Keys` | `Speed` / `SlowMotion` / `AllItems` / `NpcFreeze` / `NoJumpscare` / `Noclip` / `Teleport` / `Wallhack` / `CalmBaldi` | `F5`/`F11`/`F12`/`T`/`J`/`N`/`G`/`H`/`C` | Ek hile tuşları |
 | `Keys` | `HighJump` / `Fly` / `HideEnemies` / `AutoNotebooks` / `ResetGuilt` / `UnlockDoors` / `ExitTeleport` / `DebugMode` / `EndlessMode` | `V`/`B`/`X`/`M`/`R`/`P`/`K`/`F4`/`Y` | Yeni hile tuşları |
+| `6_Extra` | `BootsHeight` | `3` | Yaylı ayakkabı zıplama yüksekliği |
+| `Keys` | `Jailbreak` / `NoDetention` / `PlaytimeSkip` / `Boots` / `BlackSky` / `AlarmControl` | `F1`/`F2`/`F3`/`U`/`I`/`O` | Yeni hile tuşları |
 | `5_Dev` | `AutoExportOnStart` | `false` | DEV: sadece `Warning` sahnesinde açılışta otomatik scan+export |
 
 ## Dosyalar

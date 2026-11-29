@@ -1,7 +1,16 @@
-ULTIMATE BALDI CHEAT! v2.5.0
+ULTIMATE BALDI CHEAT! v2.6.0
 =============================
 
-YENI (2.5.0):
+YENI (2.6.0) - SLOP disi, gercek Mono Baldi hileleri:
+- Hapishane Kacisi (F1): sweeping/hugging/jumpRope sifirlanir, NPC ajanlari durur
+- Ceza Yok (F2): PrincipalScript.detentions=0, angry=false
+- Playtime Atla (F3): Playtime hayal kirikligina ugratilir, ip oyunu iptal
+- Yayli Ayakkabi (U): bootsActive + ziplama yuksekligi (slider 1-12)
+- Kara Gokyuzu (I): PlayerScript.blackSky materyali ac/kapat
+- Alarm Kontrolu (O): alarmi hemen cal, lifeSpan=inf (bitmez)
+- SLOP'a ozel hileler ve Mono build calismasi TAMAMEN KALDIRILDI.
+
+ONCEKI (2.5.0):
 - "Sonsuz BSODA" -> "SONSUZ ESYA" olarak degistirildi.
   Aldigin HER ESYA (hangi ID ve slot olursa olsun) envanterinde kalici durur;
   oyun esyayi kullandiginda/cikardiginda ayni slotta geri gelir.

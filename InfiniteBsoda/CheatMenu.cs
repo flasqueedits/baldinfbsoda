@@ -429,6 +429,23 @@ namespace BaldiInfiniteBsoda
 			CheatRow(L.C("Debug Mode", "Debug Modu"), "F4", ExtraCheats.DebugModeActive, plugin.ToggleDebugMode);
 			CheatRow(L.C("Endless Mode", "Sonsuz Mod"), "Y", ExtraCheats.EndlessModeActive, plugin.ToggleEndlessMode);
 
+			GUILayout.Space(6);
+			GUILayout.Label(L.C("=== MORE CHEATS (2.6.0) ===", "=== YENİ HİLELER (2.6.0) ==="), _titleStyle);
+			CheatRow(L.C("Jailbreak (no sweeping/hugging)", "Hapishane Kaçışı"), "F1", ExtraCheats.JailbreakActive, ExtraCheats.ToggleJailbreak);
+			CheatRow(L.C("No Detention", "Ceza Yok"), "F2", ExtraCheats.NoDetentionActive, ExtraCheats.ToggleNoDetention);
+			CheatRow(L.C("Playtime Skip", "Playtime Atla"), "F3", ExtraCheats.PlaytimeSkipActive, ExtraCheats.TogglePlaytimeSkip);
+			CheatRow(L.C("Spring Boots", "Yaylı Ayakkabı"), "U", ExtraCheats.BootsActive, ExtraCheats.ToggleBoots);
+			CheatRow(L.C("Black Sky", "Kara Gökyüzü"), "I", ExtraCheats.BlackSkyActive, ExtraCheats.ToggleBlackSky);
+			CheatRow(L.C("Alarm Control", "Alarm Kontrolü"), "O", ExtraCheats.AlarmControlActive, ExtraCheats.ToggleAlarmControl);
+			GUILayout.BeginHorizontal();
+			GUILayout.Label(L.C("Trigger alarm now:", "Alarmı hemen çal:"), _rowStyle, GUILayout.Width(180));
+			GUILayout.Label("[O]", _rowStyle, GUILayout.Width(46));
+			var prevA = GUI.color;
+			GUI.color = new Color(0.5f, 0.8f, 1f);
+			if (GUILayout.Button(L.C("ALARM", "ALARM"), GUILayout.Width(110))) ExtraCheats.TriggerAlarm();
+			GUI.color = prevA;
+			GUILayout.EndHorizontal();
+
 			GUILayout.BeginHorizontal();
 			GUILayout.Label(L.C("Reset guilt / timer (R):", "Suçluluk / süre sıfırla (R):"), _rowStyle, GUILayout.Width(180));
 			GUILayout.Label("[R]", _rowStyle, GUILayout.Width(46));
@@ -476,6 +493,9 @@ namespace BaldiInfiniteBsoda
 				v => plugin.SetJumpMultiplier(v), "x" + ExtraCheats.JumpMultiplier.ToString("0.0"));
 			SliderRow(L.C("Fly Speed", "Uçma Hızı"), ExtraCheats.FlySpeed, 1f, 40f,
 				v => plugin.SetFlySpeed(v), ExtraCheats.FlySpeed.ToString("0"));
+			SliderRow(L.C("Boots Height", "Ayakkabı Yüksekliği"), ExtraCheats.BootsHeight, 1f, 12f,
+				v => plugin.SetBootsHeight(v),
+				ExtraCheats.BootsHeight.ToString("0.0"));
 
 			GUILayout.Space(8);
 			GUILayout.Label(L.C("Last action:", "Son işlem:"), _titleStyle);
