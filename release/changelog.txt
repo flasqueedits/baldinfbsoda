@@ -1,5 +1,14 @@
-ULTIMATE BALDI CHEAT! v2.8.1
+ULTIMATE BALDI CHEAT! v2.8.2
 =============================
+
+GUI GIZLENME DUZELTMESI:
+- Hile menusu acildiginda oyunun kendi GUI'si (HUD, canvas'lar) ARTIK
+  GIZLENMIYOR - menü açıkken de görünür kalıyor.
+- Anti-Cheat/Stealth modu artik HIÇBIR GUI gizlemiyor (konsol overlay,
+  uyari bandi, HUD gorunur); sadece log yazimini bastiriyor.
+- Hide HUD (2) hilesi istege bagli olarak duruyor (sen basinca gizler).
+
+ONCEKI (2.8.1): Hapishane kacisi duzeltildi.
 
 BUGFIX - HAPISHANE KAÇIŞI (F1):
 - Asil sorun: oyun sweeping/hugging/jumpRope flag'lerini her kare trigger

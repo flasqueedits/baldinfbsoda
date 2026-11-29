@@ -27,7 +27,7 @@ namespace BaldiInfiniteBsoda
 	{
 		public const string PluginGuid = "com.mod.baldi.infinitebsoda";
 		public const string PluginName = "ULTIMATE BALDI CHEAT!";
-		public const string PluginVersion = "2.8.1";
+		public const string PluginVersion = "2.8.2";
 
 		internal static ManualLogSource Log;
 		internal static BaldiInfiniteBsodaPlugin Instance;
@@ -297,14 +297,8 @@ namespace BaldiInfiniteBsoda
 		public void ToggleStealth()
 		{
 			StealthMode = !StealthMode;
-			if (StealthMode)
-			{
-				ModConsole.Visible = false;
-				// Oyun icindeki uyari bandini da gizle
-				if (GameAccess.HasGameController)
-					GameAccess.SetObjectActive(GameAccess.Gc, "warning", false);
-			}
-			// Stealth'i acmak/kapatmak log'a yazilmaz (kendi izini de birakmaz)
+			// Sadece log yazimini bastirir — HICBIR GUI gizlenmez (konsol, uyari bandi, HUD gorunur kalir).
+			// Stealth'i acmak/kapatmak log'a yazilmaz (kendi izini de birakmaz).
 		}
 
 		private bool _devAutoExportStarted;

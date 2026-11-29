@@ -197,8 +197,7 @@ namespace BaldiInfiniteBsoda
 			if (!Visible) return;
 			_plugin = plugin;
 			ReleaseCursor();
-			DisableGameUi();
-			DisableGameCanvases();
+			// Oyunun kendi GUI'si artık GİZLENMİYOR — menü açıkken de görünür kalsın.
 			InitStyles();
 			if (!_winInit)
 			{
