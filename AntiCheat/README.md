@@ -47,6 +47,19 @@ mağdur olmaz — kendi oyunlarına bu dosyayı koyarak hile kullanımını gör
 | 3 | `ScanHarmonyPatches()` | Oyun assembly'sine (`Assembly-CSharp`) Harmony ile patch atılmış metodları bulur (reflection) |
 | 4 | `ScanSuspiciousGameValues()` | Anormal değerleri kontrol eder: aşırı hız, godmode alanları, finaleMode, sıfırlanmış zorla-tutma flag'leri |
 
+## Cheat ID Watchers (ID bakıcı)
+
+`CheatIdWatcher.cs` — hile ID'lerini (`com.cheat.baldi` gibi) TAKİP EDER:
+- Yüklü hile plugin ID'lerini (`com.cheat.baldi`, `com.mod.baldi.infinitebsoda`, ...) tarar
+- Yeni ID'leri `<oyun>/BepInEx/cheat_id_watchlist.txt` dosyasına kaydeder
+- Aynı ID tekrar görülürse `OnRepeatOffender` olayını tetikler (kaç kez görüldüğüyle)
+- Sıfır bağımlılık — `GameDevAntiCheat.cs` ile birlikte `Assets/`'e at, build yok
+
+```csharp
+CheatIdWatcher.OnRepeatOffender += (id, count) =>
+    Debug.LogWarning("[GÜVENLİK] " + id + " " + count + ". kez yakalandı!");
+```
+
 ## Kendi tepkini ekle
 
 ```csharp

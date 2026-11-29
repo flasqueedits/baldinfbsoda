@@ -67,11 +67,18 @@ namespace GameDev.AntiCheat
 		/// </example>
 		public static event Action<string> OnCheatDetected;
 
-		/// <summary>Bilinen hile plugin GUID'leri — kendi listeni genişlet.</summary>
+		/// <summary>
+		/// BİLEN HİLE ID'LERİ (cheat GUID / plugin ID).
+		/// Yeni bir hile ID'si öğrendiğinde buraya ekle — bir sonraki açılışta yakalanır.
+		/// </summary>
 		private static readonly string[] KnownCheatGuids =
 		{
+			"com.cheat.baldi",                       // genel Baldi hile ID'si
+			"com.cheat.baldi.infinitebsoda",
+			"com.cheat.baldi.godmode",
 			"com.mod.baldi.infinitebsoda",           // ULTIMATE BALDI CHEAT!
 			"com.mod.baldi.bsoda",                   // eski sürüm
+			"com.baldi.cheat", "com.baldicheat",
 			// "com.xyz.somehack",
 		};
 
