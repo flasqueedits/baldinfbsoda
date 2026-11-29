@@ -1,5 +1,16 @@
-ULTIMATE BALDI CHEAT! v2.7.0
+ULTIMATE BALDI CHEAT! v2.8.0
 =============================
+
+YENI (2.8.0):
+- ANTI-CHEAT / STEALTH (\) : tum loglari bastirir, konsol overlay'ini ve
+  oyun ici uyari bandini gizler. Iz birakmaz. Menuden de acilir.
+- MAIN MENU CHEATS BUTONU: sag ust kosede HER sahmede (main menu dahil)
+  görunen "★ CHEATS" butonu — tiklayinca hile menüsü acilir/kapanir.
+  Delete tuşuna gerek kalmaz.
+- WASD çakışmasi giderildi: Ses=1, HUD=2, Imlec=3, HizliIleri=4
+  (once A/S/W/D idi, oyun hareket tuslariyla çakisiyordu).
+
+ONCEKI (2.7.0):
 
 YENI (2.7.0) - 10 yeni hile (39 toplam):
 - Aninda Kazan (Q): exitsReached=3 + ExitReached()

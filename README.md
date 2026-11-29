@@ -1,6 +1,6 @@
 # Baldi Infinite BSODA — Cheat Pack (BepInEx Mod)
 
-Baldi's Basics Classic kod tabanına sahip oyunlar için **39 hilelik paket**
+Baldi's Basics Classic kod tabanına sahip oyunlar için **40 hilelik paket**
 (BepInEx 5 + HarmonyX) + oyun içi konsol overlay + AssetStudio tarzı varlık
 ripper'ı. **Sürüm-bağımsız**: oyun sınıfları ve alanları runtime'da reflection
 ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
@@ -66,6 +66,14 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 | **Z** | Notebook Yeniden Doğma | Notebook'lar anında respawn olur, `up=true` |
 | **F** | Öğrenme Oyununu Atla | `DeactivateLearningGame()` çağrılır |
 | Menü | Zorba Yok / Yavaş Ödül / Baldi Sayaç Durdur | Bully, FirstPrize ve Baldi zamanlayıcısını etkisizleştirir |
+
+### Anti-Cheat / Stealth + Main Menü (2.8.0)
+
+| Tuş / Yer | Özellik | Açıklama |
+|---|---|---|
+| **\\** (Backslash) | **Anti-Cheat / Stealth** | Tüm log'ları bastırır, konsol overlay'ini ve oyun içi uyarı bandını gizler — iz bırakmaz |
+| **Sağ üst köşe** | **★ CHEATS butonu** | Main menü dahil **her sahmede** görünür; tıklayınca hile menüsünü açar/kapatır (Delete'a gerek yok) |
+| **1 / 2 / 3 / 4** | Ses / HUD / İmleç / Hızlı İleri | WASD hareket tuşlarıyla çakışmaması için sayı tuşlarına taşındı |
 
 **Diğer kontroller:** `Delete` menü, `F10` konsol overlay, menüdeki **Ayarlar**
 slider'ları ile hız/yavaşlık/eşya ID/FOV/ses perdesi/notebook/atlama/uçma hızı

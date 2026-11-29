@@ -27,7 +27,7 @@ namespace BaldiInfiniteBsoda
 	{
 		public const string PluginGuid = "com.mod.baldi.infinitebsoda";
 		public const string PluginName = "ULTIMATE BALDI CHEAT!";
-		public const string PluginVersion = "2.7.0";
+		public const string PluginVersion = "2.8.0";
 
 		internal static ManualLogSource Log;
 		internal static BaldiInfiniteBsodaPlugin Instance;
@@ -87,6 +87,7 @@ namespace BaldiInfiniteBsoda
 		private ConfigEntry<KeyCode> _keySlowPrize;
 		private ConfigEntry<KeyCode> _keySkipLearning;
 		private ConfigEntry<KeyCode> _keyFreezeTimer;
+		private ConfigEntry<KeyCode> _keyStealth;
 		private ConfigEntry<float> _fastForwardScale;
 		private ConfigEntry<float> _bootsHeight;
 
@@ -146,10 +147,11 @@ namespace BaldiInfiniteBsoda
 			// Yeni hile tuşları (2.7.0)
 			_keyInstantWin = Config.Bind("Keys", "InstantWin", KeyCode.Q, "Instant win hotkey");
 			_keyNoPause = Config.Bind("Keys", "NoPause", KeyCode.E, "No pause hotkey");
-			_keyMute = Config.Bind("Keys", "MuteAudio", KeyCode.A, "Mute all audio hotkey");
-			_keyHideHud = Config.Bind("Keys", "HideHud", KeyCode.S, "Hide HUD hotkey");
-			_keyFreeCursor = Config.Bind("Keys", "FreeCursor", KeyCode.W, "Free cursor hotkey");
-			_keyFastForward = Config.Bind("Keys", "FastForward", KeyCode.D, "Fast forward hotkey");
+			// WASD hareket tuşlarıdır — çakışmasın diye sayı tuşlarına taşındı.
+			_keyMute = Config.Bind("Keys", "MuteAudio", KeyCode.Alpha1, "Mute all audio hotkey (1)");
+			_keyHideHud = Config.Bind("Keys", "HideHud", KeyCode.Alpha2, "Hide HUD hotkey (2)");
+			_keyFreeCursor = Config.Bind("Keys", "FreeCursor", KeyCode.Alpha3, "Free cursor hotkey (3)");
+			_keyFastForward = Config.Bind("Keys", "FastForward", KeyCode.Alpha4, "Fast forward hotkey (4)");
 			_keyNotebookRespawn = Config.Bind("Keys", "NotebookRespawn", KeyCode.Z, "Notebook respawn hotkey");
 			_keySkipLearning = Config.Bind("Keys", "SkipLearning", KeyCode.F, "Skip learning game hotkey");
 			// GUI'den tiklanir, hotkey yok (tus kalmadi)
@@ -157,6 +159,7 @@ namespace BaldiInfiniteBsoda
 			_keySlowPrize = Config.Bind("Keys", "SlowPrize", KeyCode.None, "Slow first prize (menu only)");
 			_keyFreezeTimer = Config.Bind("Keys", "FreezeBaldiTimer", KeyCode.None, "Freeze Baldi timer (menu only)");
 			_fastForwardScale = Config.Bind("6_Extra", "FastForwardScale", 2.5f, "Fast forward time scale");
+			_keyStealth = Config.Bind("Keys", "Stealth", KeyCode.Backslash, "Anti-cheat / stealth mode hotkey (\\)");
 			_bootsHeight = Config.Bind("6_Extra", "BootsHeight", 3f, "Spring boots jump height");
 
 			// Yeni hile tuşları (2.4.0)
@@ -280,11 +283,28 @@ namespace BaldiInfiniteBsoda
 		}
 
 		/// <summary>Her önemli olayı BepInEx loguna VE oyun içi konsol overlay'ine yazar.</summary>
+		/// <summary>ANTI-CHEAT / STEALTH: aciksa hicbir log yazilmaz, konsol gizlenir.</summary>
+		internal static bool StealthMode;
+
 		internal static void LogBoth(string msg)
 		{
 			if (string.IsNullOrEmpty(msg)) return;
+			if (StealthMode) return; // iz birakma
 			try { Log?.LogInfo(msg); } catch { }
 			ModConsole.Add(msg);
+		}
+
+		public void ToggleStealth()
+		{
+			StealthMode = !StealthMode;
+			if (StealthMode)
+			{
+				ModConsole.Visible = false;
+				// Oyun icindeki uyari bandini da gizle
+				if (GameAccess.HasGameController)
+					GameAccess.SetObjectActive(GameAccess.Gc, "warning", false);
+			}
+			// Stealth'i acmak/kapatmak log'a yazilmaz (kendi izini de birakmaz)
 		}
 
 		private bool _devAutoExportStarted;
@@ -361,6 +381,7 @@ namespace BaldiInfiniteBsoda
 			int oldDepth = GUI.depth;
 			GUI.depth = -10000;
 			ModConsole.Draw();       // Better Among Us tarzı konsol overlay'i (oyunu dondurmaz)
+			CheatMenu.DrawLauncher(this); // Main menüde kalıcı CHEATS butonu
 			CheatMenu.Draw(this);
 			GUI.depth = oldDepth;
 		}
@@ -415,6 +436,7 @@ namespace BaldiInfiniteBsoda
 			if (KeyDown(_keySlowPrize.Value)) ExtraCheats.ToggleSlowPrize();
 			if (KeyDown(_keySkipLearning.Value)) ExtraCheats.SkipLearning();
 			if (KeyDown(_keyFreezeTimer.Value)) ExtraCheats.ToggleFreezeBaldiTimer();
+			if (KeyDown(_keyStealth.Value)) ToggleStealth();
 		}
 
 		// Splash tamamen kaldırıldı (kullanıcı isteği): açılışta yazı gösterilmez.

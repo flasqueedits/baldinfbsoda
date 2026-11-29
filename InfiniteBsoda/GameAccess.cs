@@ -331,6 +331,16 @@ namespace BaldiInfiniteBsoda
 		public static string[] NotebooksField => NotebooksFields;
 		public static string[] FinaleModeField => FinaleModeFields;
 
+		/// <summary>Bir MonoBehaviour alanındaki GameObject/Behaviour'ı açar/kapatır.</summary>
+		public static void SetObjectActive(MonoBehaviour target, string fieldName, bool active)
+		{
+			if (target == null) return;
+			FieldInfo f = GetField(target.GetType(), new[] { fieldName });
+			object o = f?.GetValue(target);
+			if (o is GameObject go) { go.SetActive(active); return; }
+			if (o is Behaviour b) { b.enabled = active; }
+		}
+
 		/// <summary>Stamine barı (Slider) nesnesini döner; yoksa null. UI katmanı için.</summary>
 		public static object GetStaminaBar()
 		{

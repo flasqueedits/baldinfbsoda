@@ -174,6 +174,24 @@ namespace BaldiInfiniteBsoda
 
 		// ------------------------------------------------------------ OnGUI hook
 
+		/// <summary>
+		/// HER sahmede (özellikle MainMenu'de) görünen kalıcı CHEATS butonu.
+		/// Menü kapalıyken bile görünür — tıklayınca hile menüsünü açar.
+		/// </summary>
+		public static void DrawLauncher(BaldiInfiniteBsodaPlugin plugin)
+		{
+			_plugin = plugin;
+			InitStyles();
+			var prev = GUI.color;
+			GUI.color = Visible ? new Color(0.4f, 1f, 0.5f, 0.9f) : new Color(0.2f, 0.9f, 1f, 0.9f);
+			string label = Visible ? "✕ CLOSE" : "★ CHEATS";
+			if (GUI.Button(new Rect(Screen.width - 132, 8, 124, 30), label, GUI.skin.button))
+			{
+				Toggle();
+			}
+			GUI.color = prev;
+		}
+
 		public static void Draw(BaldiInfiniteBsodaPlugin plugin)
 		{
 			if (!Visible) return;
@@ -468,6 +486,8 @@ namespace BaldiInfiniteBsoda
 			CheatRow(L.C("No Bully", "Zorba Yok"), "-", ExtraCheats.NoBullyActive, ExtraCheats.ToggleNoBully);
 			CheatRow(L.C("Slow First Prize", "Yavaş Ödül"), "-", ExtraCheats.SlowPrizeActive, ExtraCheats.ToggleSlowPrize);
 			CheatRow(L.C("Freeze Baldi Timer", "Baldi Sayacını Durdur"), "-", ExtraCheats.FreezeBaldiTimerActive, ExtraCheats.ToggleFreezeBaldiTimer);
+			CheatRow(L.C("ANTI-CHEAT / STEALTH", "ANTİ-HİLE / GİZLİLİK"), "\\", BaldiInfiniteBsodaPlugin.StealthMode,
+				() => BaldiInfiniteBsodaPlugin.Instance.ToggleStealth());
 			GUILayout.BeginHorizontal();
 			GUILayout.Label(L.C("Skip learning game:", "Öğrenme oyununu atla:"), _rowStyle, GUILayout.Width(180));
 			GUILayout.Label("[F]", _rowStyle, GUILayout.Width(46));
