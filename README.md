@@ -9,6 +9,14 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 - **Framework:** BepInEx 5 (Unity Mono, net472) + HarmonyX + TextMeshPro
 - **Test edildiği oyun:** "TAMAM ULAN ASKER" (Baldi's Basics Classic kod tabanı, Unity 2019.4)
 
+## Oyun geliştiricileri için Anti-Cheat
+
+`AntiCheat/GameDevAntiCheat.cs` — **tek dosya, build gerekmez**. Oyun yapanlar bu
+dosyayı kendi Unity projesinin `Assets/` klasörüne atar; Unity otomatik derler.
+Modül BepInEx plugin GUID'lerini, şüpheli DLL'leri, Harmony patch'lerini ve
+anormal oyun değerlerini tespit edip geliştiriciye bildirir. Detay:
+[AntiCheat/README.md](AntiCheat/README.md).
+
 ## Hileler ve tuşlar
 
 | Tuş | Hile | Açıklama |

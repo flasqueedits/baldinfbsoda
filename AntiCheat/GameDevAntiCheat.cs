@@ -1,0 +1,317 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+
+namespace GameDev.AntiCheat
+{
+	/// <summary>
+	/// OYUN GELİŞTİRİCİLERİ İÇİN anti-cheat referans modülü — SIFIR BAĞIMLILIK.
+	///
+	/// KULLANIM (build gerekmez):
+	///   Bu TEK .cs dosyasını kendi Unity projenin Assets/ klasörüne at.
+	///   Unity otomatik derler; RuntimeInitializeOnLoadMethod sayesinde oyun
+	///   açılır açılmodül kendini oluşturur ve taramayı başlatır. Hiçbir şey
+	///   eklemen, sahneye component koyman veya DLL build etmen gerekmez.
+	///
+	/// AMAÇ: Oyununu BepInEx tabanlı hile paketleriyle (ör. ULTIMATE BALDI CHEAT!)
+	/// oynayanları tespit edip GELİŞTİRİCİYE bildirmek. Böylece oyun yapanlar
+	/// mağdur olmaz — kendi oyunlarına bu dosyayı koyarak hile kullanımını görürler.
+	///
+	/// TESPİT YÖNTEMLERİ:
+	///   1. Yüklü BepInEx plugin GUID'leri (reflection ile, BepInEx referansı YOK)
+	///   2. BepInEx/plugins klasöründeki şüpheli DLL dosya adları
+	///   3. Harmony ile patch edilmiş oyun metodları (reflection ile)
+	///   4. Oyun alanlarında anormal değerler (hız, stamina, godmode, finale...)
+	///
+	/// NOT: Bu bir TESPİT/UYARI aracıdır, kesin koruma değildir. İstemci tarafı
+	/// anti-cheat her zaman atlatılabilir. Ciddi rekabetçi oyunlarda sunucu
+	/// tarafı doğrulama (authoritative server) tek gerçek çözümdür.
+	/// </summary>
+	public sealed class GameDevAntiCheat : MonoBehaviour
+	{
+		/// <summary>Tespit edilen şüpheli durumlar (dışarıdan okunabilir).</summary>
+		public static readonly List<string> Findings = new List<string>();
+
+		/// <summary>Bir hile şüphesi bulunduğunda tetiklenir — kendi tepkini ver.</summary>
+		/// <example>
+		/// GameDevAntiCheat.OnCheatDetected += f => {
+		///     Debug.LogWarning("[GÜVENLİK] " + f);
+		///     // skoru geçersiz say / sunucuya bildir / kullanıcıyı uyar ...
+		/// };
+		/// </example>
+		public static event Action<string> OnCheatDetected;
+
+		/// <summary>Bilinen hile plugin GUID'leri — kendi listeni genişlet.</summary>
+		private static readonly string[] KnownCheatGuids =
+		{
+			"com.mod.baldi.infinitebsoda",           // ULTIMATE BALDI CHEAT!
+			"com.mod.baldi.bsoda",                   // eski sürüm
+			// "com.xyz.somehack",
+		};
+
+		/// <summary>Şüpheli DLL dosya adı parçaları.</summary>
+		private static readonly string[] SuspiciousFileNames =
+		{
+			"InfiniteBsoda", "UltimateBaldiCheat", "cheat", "hack", "trainer"
+		};
+
+		/// <summary>Otomatik oluşturma — sahneye component koymana gerek yok.</summary>
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+		private static void Bootstrap()
+		{
+			if (FindObjectOfType<GameDevAntiCheat>() != null) return;
+			var go = new GameObject("[GameDevAntiCheat]");
+			go.AddComponent<GameDevAntiCheat>();
+			DontDestroyOnLoad(go);
+		}
+
+		private void Start()
+		{
+			Debug.Log("[GameDevAntiCheat] Anti-cheat taraması başlatıldı.");
+			StartCoroutine(ScanNextFrame());
+		}
+
+		private IEnumerator ScanNextFrame()
+		{
+			yield return null;
+			yield return new WaitForSeconds(3f); // oyun tam oturuncaya kadar bekle
+
+			ScanPluginGuids();
+			ScanPluginFiles();
+			ScanHarmonyPatches();
+			ScanSuspiciousGameValues();
+
+			if (Findings.Count == 0)
+			{
+				Debug.Log("[GameDevAntiCheat] Temiz — şüphe bulunamadı.");
+			}
+			else
+			{
+				foreach (string f in Findings)
+				{
+					Debug.LogWarning("[ANTI-CHEAT] " + f);
+					try { OnCheatDetected?.Invoke(f); } catch { }
+				}
+				Debug.LogWarning("[GameDevAntiCheat] " + Findings.Count + " şüphe bulundu.");
+			}
+		}
+
+		/// <summary>
+		/// 1) BepInEx yüklü plugin GUID'lerini reflection ile oku.
+		/// BepInEx DLL'ine compile-time bağımlılık YOK — oyun BepInEx'siz de derlenir.
+		/// </summary>
+		private void ScanPluginGuids()
+		{
+			try
+			{
+				Type chainloader = Type.GetType("BepInEx.Bootstrap.Chainloader, BepInEx")
+				                   ?? FindTypeInLoadedAssemblies("BepInEx.Bootstrap.Chainloader");
+				if (chainloader == null) return; // BepInEx yok -> zaten hile olamaz
+
+				PropertyInfo prop = chainloader.GetProperty("PluginInfos",
+					BindingFlags.Public | BindingFlags.Static);
+				object infos = prop?.GetValue(null, null);
+				if (infos == null) return;
+
+				// IDictionary<string, PluginInfo> -> anahtarlar (GUID'ler)
+				var dict = infos as System.Collections.IDictionary;
+				if (dict == null) return;
+				foreach (object key in dict.Keys)
+				{
+					string guid = key?.ToString() ?? "";
+					foreach (string cheat in KnownCheatGuids)
+						if (guid.IndexOf(cheat, StringComparison.OrdinalIgnoreCase) >= 0)
+							Add("BİLİNEN HİLE PLUGINİ YÜKLÜ: " + guid);
+				}
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] GUID scan: " + e.Message); }
+		}
+
+		/// <summary>2) BepInEx/plugins klasöründeki şüpheli DLL adlarını tara.</summary>
+		private void ScanPluginFiles()
+		{
+			try
+			{
+				// Oyun exe'sinin olduğu klasör = Application.dataPath'in parent'ı
+				string gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+				if (string.IsNullOrEmpty(gameRoot)) return;
+				string pluginsDir = Path.Combine(gameRoot, "BepInEx", "plugins");
+				if (!Directory.Exists(pluginsDir)) return;
+
+				foreach (string file in Directory.GetFiles(pluginsDir, "*.dll", SearchOption.AllDirectories))
+				{
+					string name = Path.GetFileNameWithoutExtension(file);
+					foreach (string suspicious in SuspiciousFileNames)
+					{
+						if (name.IndexOf(suspicious, StringComparison.OrdinalIgnoreCase) >= 0)
+						{
+							Add("ŞÜPHELİ PLUGIN DOSYASI: " + name + ".dll");
+							break;
+						}
+					}
+				}
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] File scan: " + e.Message); }
+		}
+
+		/// <summary>3) Harmony ile patch edilmiş oyun metodlarını reflection ile bul.</summary>
+		private void ScanHarmonyPatches()
+		{
+			try
+			{
+				Type harmonyType = Type.GetType("HarmonyLib.Harmony, 0Harmony")
+				                   ?? FindTypeInLoadedAssemblies("HarmonyLib.Harmony");
+				if (harmonyType == null) return; // Harmony yok
+
+				MethodInfo getAll = harmonyType.GetMethod("GetAllPatchedMethods",
+					BindingFlags.Public | BindingFlags.Static);
+				object result = getAll?.Invoke(null, null);
+				var methods = result as IEnumerable<MethodBase>;
+				if (methods == null) return;
+
+				int suspicious = 0;
+				foreach (var m in methods)
+				{
+					string asm = m.DeclaringType?.Assembly?.GetName()?.Name ?? "";
+					if (asm.StartsWith("Assembly-CSharp", StringComparison.OrdinalIgnoreCase))
+					{
+						suspicious++;
+						if (suspicious <= 8)
+							Add("OYUN METODU PATCH EDİLMİŞ: " + m.DeclaringType.Name + "." + m.Name + "()");
+					}
+				}
+				if (suspicious > 8)
+					Add("... ve " + (suspicious - 8) + " patch edilmiş oyun metodu daha.");
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] Harmony scan: " + e.Message); }
+		}
+
+		/// <summary>4) Oyun alanlarında anormal değerleri kontrol et (sürüm bağımsız reflection).</summary>
+		private void ScanSuspiciousGameValues()
+		{
+			try
+			{
+				Type playerType = FindType("PlayerScript", "PlayerMovement", "PlayerFunctions");
+				Type gcType = FindType("GameControllerScript", "GameController", "GameManagerScript");
+				if (playerType == null && gcType == null) return;
+
+				UnityEngine.Object[] players = playerType != null
+					? FindObjectsOfType(playerType) : new UnityEngine.Object[0];
+				UnityEngine.Object[] gcs = gcType != null
+					? FindObjectsOfType(gcType) : new UnityEngine.Object[0];
+
+				foreach (var obj in players)
+				{
+					CheckFloat(obj, new[] { "walkSpeed", "moveSpeed" }, 15f, "YÜRÜME HIZI ANORMAL");
+					CheckFloat(obj, new[] { "runSpeed" }, 20f, "KOŞU HIZI ANORMAL");
+					CheckBool(obj, new[] { "godMode", "invincible", "infiniteStamina" }, "GODMODE/INVINCIBILITY ALANI");
+					CheckBoolFalse(obj, new[] { "sweeping", "hugging", "jumpRope" }, "ZORLA TUTMA FLAG'LERİ SIFIRLANMIŞ");
+				}
+
+				foreach (var obj in gcs)
+				{
+					CheckInt(obj, new[] { "notebooks" }, 1000, "NOTEBOOK SAYACI ANORMAL");
+					CheckBool(obj, new[] { "finaleMode", "spoopMode" }, "FINALE/SPOOP MODU AÇIK");
+					CheckBool(obj, new[] { "debugMode" }, "DEBUG MODU AÇIK");
+				}
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] Value scan: " + e.Message); }
+		}
+
+		// ---------------------------------------------------------- yardımcılar --
+
+		private static UnityEngine.Object[] FindObjectsOfType(Type t)
+		{
+			var list = new List<UnityEngine.Object>();
+			foreach (var o in UnityEngine.Object.FindObjectsOfType(typeof(GameObject)))
+			{
+				var go = o as GameObject;
+				if (go != null && go.GetComponent(t) != null) list.Add(go.GetComponent(t));
+			}
+			return list.ToArray();
+		}
+
+		private static Type FindType(params string[] names)
+		{
+			foreach (string n in names)
+			{
+				Type t = Type.GetType(n) ?? FindTypeInLoadedAssemblies(n);
+				if (t != null) return t;
+			}
+			return null;
+		}
+
+		private static Type FindTypeInLoadedAssemblies(string fullName)
+		{
+			foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+			{
+				try { Type t = asm.GetType(fullName); if (t != null) return t; }
+				catch { }
+			}
+			return null;
+		}
+
+		private static void CheckFloat(object target, string[] fields, float limit, string reason)
+		{
+			foreach (string f in fields)
+			{
+				FieldInfo fi = AccessToolsField(target.GetType(), f, typeof(float));
+				if (fi == null) continue;
+				float v = (float)fi.GetValue(target);
+				if (v > limit) Add(reason + " (" + f + "=" + v.ToString("0.0") + ")");
+			}
+		}
+
+		private static void CheckInt(object target, string[] fields, int limit, string reason)
+		{
+			foreach (string f in fields)
+			{
+				FieldInfo fi = AccessToolsField(target.GetType(), f, typeof(int));
+				if (fi == null) continue;
+				int v = (int)fi.GetValue(target);
+				if (v > limit) Add(reason + " (" + f + "=" + v + ")");
+			}
+		}
+
+		private static void CheckBool(object target, string[] fields, string reason)
+		{
+			foreach (string f in fields)
+			{
+				FieldInfo fi = AccessToolsField(target.GetType(), f, typeof(bool));
+				if (fi != null && (bool)fi.GetValue(target)) Add(reason + " (" + f + "=true)");
+			}
+		}
+
+		private static void CheckBoolFalse(object target, string[] fields, string reason)
+		{
+			foreach (string f in fields)
+			{
+				FieldInfo fi = AccessToolsField(target.GetType(), f, typeof(bool));
+				if (fi != null && !(bool)fi.GetValue(target)) Add(reason + " (" + f + "=false)");
+			}
+		}
+
+		/// <summary>HarmonyLib.AccessTools olmadan alan bul (sıfır bağımlılık).</summary>
+		private static FieldInfo AccessToolsField(Type type, string name, Type fieldType)
+		{
+			Type t = type;
+			while (t != null)
+			{
+				FieldInfo f = t.GetField(name,
+					BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+				if (f != null && f.FieldType == fieldType) return f;
+				t = t.BaseType;
+			}
+			return null;
+		}
+
+		private static void Add(string finding)
+		{
+			if (!Findings.Contains(finding)) Findings.Add(finding);
+		}
+	}
+}
