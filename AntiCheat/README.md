@@ -14,6 +14,12 @@
 
 Oyun açılınca 3 saniye sonra tarama yapar ve sonucu `Debug.Log` ile yazar.
 
+**Sessiz çalışma:** Modül ASLA Windows uyarı penceresi (MessageBox), dialog veya
+popup açmaz; oyunu **durdurmaz**, **kapatmaz**, başlangıcı **engellemez**.
+Tespitler sadece geliştirici log'una yazılır — oyuncu hiçbir şey görmez, oyun
+normal şekilde başlar. Uyarı göstermek istersen `OnCheatDetected` olayında
+kendi kodunla yaparsın (varsayılan olarak hiçbir görsel uyarı yoktur).
+
 ## Amaç
 
 Oyununu BepInEx tabanlı hile paketleriyle (ör. **ULTIMATE BALDI CHEAT!**)

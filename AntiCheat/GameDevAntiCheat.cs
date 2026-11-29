@@ -27,9 +27,14 @@ namespace GameDev.AntiCheat
 	///   3. Harmony ile patch edilmiş oyun metodları (reflection ile)
 	///   4. Oyun alanlarında anormal değerler (hız, stamina, godmode, finale...)
 	///
-	/// NOT: Bu bir TESPİT/UYARI aracıdır, kesin koruma değildir. İstemci tarafı
+	/// NOT: Bu bir TESPİT aracıdır, kesin koruma değildir. İstemci tarafı
 	/// anti-cheat her zaman atlatılabilir. Ciddi rekabetçi oyunlarda sunucu
 	/// tarafı doğrulama (authoritative server) tek gerçek çözümdür.
+	///
+	/// SESSİZ ÇALIŞMA: Bu modül ASLA Windows uyarı penceresi (MessageBox),
+	/// dialog veya popup açmaz; oyunu DURDURMAZ, kapatmaz, başlangıcı engellemez.
+	/// Tespitler SADECE geliştirici log'una (Debug.Log) yazılır ve OnCheatDetected
+	/// olayı ile bildirilir. Oyuncu hiçbir şey görmez — oyun normal başlar.
 	/// </summary>
 	public sealed class GameDevAntiCheat : MonoBehaviour
 	{
@@ -39,7 +44,7 @@ namespace GameDev.AntiCheat
 		/// <summary>Bir hile şüphesi bulunduğunda tetiklenir — kendi tepkini ver.</summary>
 		/// <example>
 		/// GameDevAntiCheat.OnCheatDetected += f => {
-		///     Debug.LogWarning("[GÜVENLİK] " + f);
+		///     Debug.Log("[GÜVENLİK] " + f);
 		///     // skoru geçersiz say / sunucuya bildir / kullanıcıyı uyar ...
 		/// };
 		/// </example>
@@ -93,10 +98,10 @@ namespace GameDev.AntiCheat
 			{
 				foreach (string f in Findings)
 				{
-					Debug.LogWarning("[ANTI-CHEAT] " + f);
+					Debug.Log("[ANTI-CHEAT] " + f);
 					try { OnCheatDetected?.Invoke(f); } catch { }
 				}
-				Debug.LogWarning("[GameDevAntiCheat] " + Findings.Count + " şüphe bulundu.");
+				Debug.Log("[GameDevAntiCheat] " + Findings.Count + " şüphe bulundu.");
 			}
 		}
 
