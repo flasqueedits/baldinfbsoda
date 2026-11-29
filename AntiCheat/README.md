@@ -14,11 +14,19 @@
 
 Oyun açılınca 3 saniye sonra tarama yapar ve sonucu `Debug.Log` ile yazar.
 
-**Sessiz çalışma:** Modül ASLA Windows uyarı penceresi (MessageBox), dialog veya
-popup açmaz; oyunu **durdurmaz**, **kapatmaz**, başlangıcı **engellemez**.
-Tespitler sadece geliştirici log'una yazılır — oyuncu hiçbir şey görmez, oyun
-normal şekilde başlar. Uyarı göstermek istersen `OnCheatDetected` olayında
-kendi kodunla yaparsın (varsayılan olarak hiçbir görsel uyarı yoktur).
+**Koruma modu (varsayılan AÇIK):** Hile tespit edilince:
+1. **Windows uyarı penceresi** (MessageBox) gösterilir — "Yetkisiz Yazılım Tespit Edildi"
+2. **Oyun kapanır** — BepInEx'i/hileyi silmeden oyuna **girilemez**
+
+Uyarı penceresi modal ve üstte (`MB_TOPMOST`) olduğu için görmezden gelinemez.
+"Tamam"a basınca oyun kapanır; tekrar açınca yine tespit edilir.
+
+Sadece uyarı gösterip oyunu kapatmak istemezsen:
+```csharp
+GameDevAntiCheat.BlockAndQuit = false;
+```
+Bu durumda uyarı çıkar ama oyun açık kalır. `OnCheatDetected` olayı her iki
+durumda da tetiklenir (kendi tepkini eklemek için).
 
 ## Amaç
 

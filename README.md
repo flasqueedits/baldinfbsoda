@@ -14,7 +14,8 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 `AntiCheat/GameDevAntiCheat.cs` — **tek dosya, build gerekmez**. Oyun yapanlar bu
 dosyayı kendi Unity projesinin `Assets/` klasörüne atar; Unity otomatik derler.
 Modül BepInEx plugin GUID'lerini, şüpheli DLL'leri, Harmony patch'lerini ve
-anormal oyun değerlerini tespit edip geliştiriciye bildirir. Detay:
+anormal oyun değerlerini tespit eder; **Windows uyarı penceresi gösterip oyunu
+kapatır** — BepInEx'i silmeden oyuna girilemez. Detay:
 [AntiCheat/README.md](AntiCheat/README.md).
 
 ## Hileler ve tuşlar

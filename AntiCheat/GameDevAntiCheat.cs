@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace GameDev.AntiCheat
@@ -27,19 +28,35 @@ namespace GameDev.AntiCheat
 	///   3. Harmony ile patch edilmiş oyun metodları (reflection ile)
 	///   4. Oyun alanlarında anormal değerler (hız, stamina, godmode, finale...)
 	///
-	/// NOT: Bu bir TESPİT aracıdır, kesin koruma değildir. İstemci tarafı
-	/// anti-cheat her zaman atlatılabilir. Ciddi rekabetçi oyunlarda sunucu
-	/// tarafı doğrulama (authoritative server) tek gerçek çözümdür.
+	/// KORUMA MODU (varsayılan AÇIK): Hile tespit edilirse
+	///   1. Windows uyarı penceresi (MessageBox) gösterilir,
+	///   2. Oyun KAPATILIR — BepInEx'i/hileyi silmeden oyuna GİRİLEMEZ.
+	/// Oyuncu "Tamam"a bassa bile oyun kapanır; tekrar açmak için hileyi
+	/// kaldırması gerekir (bir sonraki taramada yine yakalanır).
 	///
-	/// SESSİZ ÇALIŞMA: Bu modül ASLA Windows uyarı penceresi (MessageBox),
-	/// dialog veya popup açmaz; oyunu DURDURMAZ, kapatmaz, başlangıcı engellemez.
-	/// Tespitler SADECE geliştirici log'una (Debug.Log) yazılır ve OnCheatDetected
-	/// olayı ile bildirilir. Oyuncu hiçbir şey görmez — oyun normal başlar.
+	/// GELİŞTİRİCİ AYARI: BlockAndQuit = false yaparsan sadece uyarı gösterir,
+	/// oyunu kapatmaz (OnCheatDetected olayı yine tetiklenir).
+	///
+	/// NOT: İstemci tarafı anti-cheat her zaman atlatılabilir. Ciddi rekabetçi
+	/// oyunlarda sunucu tarafı doğrulama (authoritative server) tek gerçek çözümdür.
 	/// </summary>
 	public sealed class GameDevAntiCheat : MonoBehaviour
 	{
+		/// <summary>
+		/// true (varsayılan): hile tespit edilirse Windows uyarısı göster + oyunu kapat.
+		/// false: sadece uyarı göster, oyunu kapatma.
+		/// </summary>
+		public static bool BlockAndQuit = true;
+
 		/// <summary>Tespit edilen şüpheli durumlar (dışarıdan okunabilir).</summary>
 		public static readonly List<string> Findings = new List<string>();
+
+		// Windows MessageBox (user32.dll) — System.Windows.Forms'a gerek yok.
+		[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+		private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+		private const uint MB_OK = 0x00000000;
+		private const uint MB_ICONSTOP = 0x00000010;
+		private const uint MB_TOPMOST = 0x00040000;
 
 		/// <summary>Bir hile şüphesi bulunduğunda tetiklenir — kendi tepkini ver.</summary>
 		/// <example>
@@ -102,6 +119,44 @@ namespace GameDev.AntiCheat
 					try { OnCheatDetected?.Invoke(f); } catch { }
 				}
 				Debug.Log("[GameDevAntiCheat] " + Findings.Count + " şüphe bulundu.");
+
+				// Windows uyarı penceresi + oyuna girişi engelle
+				ShowWarningAndBlock();
+			}
+		}
+
+		/// <summary>
+		/// Hile tespit edilince Windows uyarı penceresi gösterir ve oyunu kapatır.
+		/// MessageBox modal olduğu için "Tamam"a basılana kadar oyun donar; basınca Quit.
+		/// </summary>
+		private void ShowWarningAndBlock()
+		{
+			string message =
+				"UYGULAMA DURDURULDU\n\n" +
+				"Bu oyunda yetkisiz değişiklik / hile yazılımı tespit edildi:\n\n" +
+				"• BepInEx veya bir hile plugin'i yüklü\n" +
+				"• Oyun dosyalarında izinsiz değişiklik\n\n" +
+				"Oyuna devam etmek için BepInEx klasörünü ve hile dosyalarını\n" +
+				"kaldırıp oyunu yeniden başlatın.\n\n" +
+				"Tespit edilenler:\n" +
+				string.Join("\n", Findings.Take(6).Select(x => "  - " + x)) +
+				(Findings.Count > 6 ? "\n  ... ve " + (Findings.Count - 6) + " bulgu daha" : "");
+
+			try
+			{
+				// MB_OK | MB_ICONSTOP | MB_TOPMOST -> kullanıcı görmezden gelemez
+				MessageBoxW(IntPtr.Zero, message, "GÜVENLİK UYARISI — Yetkisiz Yazılım Tespit Edildi",
+					MB_OK | MB_ICONSTOP | MB_TOPMOST);
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] MessageBox: " + e.Message); }
+
+			if (BlockAndQuit)
+			{
+				Debug.Log("[GameDevAntiCheat] Oyun kapatılıyor — hile kaldırılana kadar giriş engelli.");
+				Application.Quit();
+#if UNITY_EDITOR
+				UnityEditor.EditorApplication.isPlaying = false;
+#endif
 			}
 		}
 
