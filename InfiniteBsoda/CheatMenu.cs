@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using BaldiInfiniteBsoda.Ripper;
@@ -455,6 +455,28 @@ namespace BaldiInfiniteBsoda
 			GUI.color = prevL;
 			GUILayout.EndHorizontal();
 
+			GUILayout.Space(6);
+			GUILayout.Label(L.C("=== EVEN MORE (2.7.0) ===", "=== DAHA FAZLA (2.7.0) ==="), _titleStyle);
+			CheatRow(L.C("Instant Win", "Anında Kazan"), "Q", false, () => ExtraCheats.InstantWin());
+			CheatRow(L.C("No Pause", "Duraklatma Yok"), "E", ExtraCheats.NoPauseActive, ExtraCheats.ToggleNoPause);
+			CheatRow(L.C("Mute Audio", "Sesi Kapat"), "A", ExtraCheats.MuteAudioActive, ExtraCheats.ToggleMuteAudio);
+			CheatRow(L.C("Hide HUD", "HUD Gizle"), "S", ExtraCheats.HideHudActive, ExtraCheats.ToggleHideHud);
+			CheatRow(L.C("Free Cursor", "Serbest İmleç"), "W", ExtraCheats.FreeCursorActive, ExtraCheats.ToggleFreeCursor);
+			CheatRow(L.C("Fast Forward", "Hızlı İleri"), "D", ExtraCheats.FastForwardActive, ExtraCheats.ToggleFastForward,
+				ExtraCheats.FastForwardActive ? "x" + ExtraCheats.FastForwardScale.ToString("0.0") : null);
+			CheatRow(L.C("Notebook Respawn", "Notebook Yeniden Doğma"), "Z", ExtraCheats.NotebookRespawnActive, ExtraCheats.ToggleNotebookRespawn);
+			CheatRow(L.C("No Bully", "Zorba Yok"), "-", ExtraCheats.NoBullyActive, ExtraCheats.ToggleNoBully);
+			CheatRow(L.C("Slow First Prize", "Yavaş Ödül"), "-", ExtraCheats.SlowPrizeActive, ExtraCheats.ToggleSlowPrize);
+			CheatRow(L.C("Freeze Baldi Timer", "Baldi Sayacını Durdur"), "-", ExtraCheats.FreezeBaldiTimerActive, ExtraCheats.ToggleFreezeBaldiTimer);
+			GUILayout.BeginHorizontal();
+			GUILayout.Label(L.C("Skip learning game:", "Öğrenme oyununu atla:"), _rowStyle, GUILayout.Width(180));
+			GUILayout.Label("[F]", _rowStyle, GUILayout.Width(46));
+			var prevSk = GUI.color;
+			GUI.color = new Color(0.5f, 0.8f, 1f);
+			if (GUILayout.Button(L.C("SKIP", "ATLA"), GUILayout.Width(110))) ExtraCheats.SkipLearning();
+			GUI.color = prevSk;
+			GUILayout.EndHorizontal();
+
 			GUILayout.BeginHorizontal();
 			GUILayout.Label(L.C("Reset guilt / timer (R):", "Suçluluk / süre sıfırla (R):"), _rowStyle, GUILayout.Width(180));
 			GUILayout.Label("[R]", _rowStyle, GUILayout.Width(46));
@@ -505,6 +527,8 @@ namespace BaldiInfiniteBsoda
 			SliderRow(L.C("Boots Height", "Ayakkabı Yüksekliği"), ExtraCheats.BootsHeight, 1f, 12f,
 				v => plugin.SetBootsHeight(v),
 				ExtraCheats.BootsHeight.ToString("0.0"));
+			SliderRow(L.C("Fast Fwd Speed", "Hızlı İleri Hızı"), ExtraCheats.FastForwardScale, 1.1f, 8f,
+				v => plugin.SetFastForwardScale(v), "x" + ExtraCheats.FastForwardScale.ToString("0.0"));
 
 			GUILayout.Space(8);
 			GUILayout.Label(L.C("Last action:", "Son işlem:"), _titleStyle);

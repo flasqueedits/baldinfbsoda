@@ -1,5 +1,19 @@
-ULTIMATE BALDI CHEAT! v2.6.0
+ULTIMATE BALDI CHEAT! v2.7.0
 =============================
+
+YENI (2.7.0) - 10 yeni hile (39 toplam):
+- Aninda Kazan (Q): exitsReached=3 + ExitReached()
+- Duraklatma Yok (E): gamePaused=false, pause menusu kapali
+- Sesi Kapat (A): tum AudioSource + muzikler mute
+- HUD Gizle (S): hud/mobile1/mobile2 canvas + reticle gizli
+- Serbest Imlec (W): Cursor.lockState=None, imlec gorunur
+- Hizli Ileri (D): Time.timeScale 2.5x (slider 1.1-8)
+- Notebook Yeniden Dogma (Z): respawnTime=0, up=true
+- Ogrenme Oyununu Atla (F): DeactivateLearningGame()
+- Zorba Yok / Yavas Odul / Baldi Sayac Durdur: menuden tiklanir
+- TUM KAPILARI KILITLE (L): onceki surumde eklendi
+
+ONCEKI (2.6.0):
 
 YENI (2.6.0) - SLOP disi, gercek Mono Baldi hileleri:
 - Hapishane Kacisi (F1): sweeping/hugging/jumpRope sifirlanir, NPC ajanlari durur

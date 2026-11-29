@@ -1,6 +1,6 @@
 # Baldi Infinite BSODA — Cheat Pack (BepInEx Mod)
 
-Baldi's Basics Classic kod tabanına sahip oyunlar için **28 hilelik paket**
+Baldi's Basics Classic kod tabanına sahip oyunlar için **39 hilelik paket**
 (BepInEx 5 + HarmonyX) + oyun içi konsol overlay + AssetStudio tarzı varlık
 ripper'ı. **Sürüm-bağımsız**: oyun sınıfları ve alanları runtime'da reflection
 ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
@@ -52,6 +52,20 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 | **I** | Kara Gökyüzü | Oyunun `blackSky` materyalini aç/kapat |
 | **O** | Alarm Kontrolü | Alarmı hemen çalar, `lifeSpan`=∞ yapar (bitmez) |
 | **L** | **Tüm Kapıları Kilitle** | Tüm kapıları süresiz kilitler (`bDoorLocked=true`, `LockDoor(99999)`) ve tüm çıkışları alçaltır |
+
+### Daha fazla hile (2.7.0)
+
+| Tuş | Hile | Açıklama |
+|---|---|---|
+| **Q** | Anında Kazan | `exitsReached=3` + `ExitReached()` → direkt kazanma ekranı |
+| **E** | Duraklatma Yok | `gamePaused=false`, pause menüsü gizli, oyun hiç durmaz |
+| **A** | Sesi Kapat | Tüm AudioSource'ları ve oyun müziklerini kapatır |
+| **S** | HUD Gizle | `hud`, `mobile1`, `mobile2` canvas'ları + nişangah gizlenir |
+| **W** | Serbest İmleç | Fare kilidini açar, imleç görünür (menüde gezinme kolay) |
+| **D** | Hızlı İleri | `Time.timeScale` 2.5x (slider 1.1-8) |
+| **Z** | Notebook Yeniden Doğma | Notebook'lar anında respawn olur, `up=true` |
+| **F** | Öğrenme Oyununu Atla | `DeactivateLearningGame()` çağrılır |
+| Menü | Zorba Yok / Yavaş Ödül / Baldi Sayaç Durdur | Bully, FirstPrize ve Baldi zamanlayıcısını etkisizleştirir |
 
 **Diğer kontroller:** `Delete` menü, `F10` konsol overlay, menüdeki **Ayarlar**
 slider'ları ile hız/yavaşlık/eşya ID/FOV/ses perdesi/notebook/atlama/uçma hızı

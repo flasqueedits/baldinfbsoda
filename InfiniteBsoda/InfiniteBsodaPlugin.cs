@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using BepInEx;
@@ -27,7 +27,7 @@ namespace BaldiInfiniteBsoda
 	{
 		public const string PluginGuid = "com.mod.baldi.infinitebsoda";
 		public const string PluginName = "ULTIMATE BALDI CHEAT!";
-		public const string PluginVersion = "2.6.0";
+		public const string PluginVersion = "2.7.0";
 
 		internal static ManualLogSource Log;
 		internal static BaldiInfiniteBsodaPlugin Instance;
@@ -74,6 +74,20 @@ namespace BaldiInfiniteBsoda
 		private ConfigEntry<KeyCode> _keyBlackSky;
 		private ConfigEntry<KeyCode> _keyAlarm;
 		private ConfigEntry<KeyCode> _keyLockDoors;
+
+		// Yeni hileler (2.7.0)
+		private ConfigEntry<KeyCode> _keyInstantWin;
+		private ConfigEntry<KeyCode> _keyNoPause;
+		private ConfigEntry<KeyCode> _keyMute;
+		private ConfigEntry<KeyCode> _keyHideHud;
+		private ConfigEntry<KeyCode> _keyFreeCursor;
+		private ConfigEntry<KeyCode> _keyFastForward;
+		private ConfigEntry<KeyCode> _keyNotebookRespawn;
+		private ConfigEntry<KeyCode> _keyNoBully;
+		private ConfigEntry<KeyCode> _keySlowPrize;
+		private ConfigEntry<KeyCode> _keySkipLearning;
+		private ConfigEntry<KeyCode> _keyFreezeTimer;
+		private ConfigEntry<float> _fastForwardScale;
 		private ConfigEntry<float> _bootsHeight;
 
 		// Yeni hile config'leri (2.4.0)
@@ -128,6 +142,21 @@ namespace BaldiInfiniteBsoda
 			_keyBlackSky = Config.Bind("Keys", "BlackSky", KeyCode.I, "Black sky hotkey");
 			_keyAlarm = Config.Bind("Keys", "AlarmControl", KeyCode.O, "Alarm clock control hotkey");
 			_keyLockDoors = Config.Bind("Keys", "LockAllDoors", KeyCode.L, "Lock ALL doors + lower exits hotkey");
+
+			// Yeni hile tuşları (2.7.0)
+			_keyInstantWin = Config.Bind("Keys", "InstantWin", KeyCode.Q, "Instant win hotkey");
+			_keyNoPause = Config.Bind("Keys", "NoPause", KeyCode.E, "No pause hotkey");
+			_keyMute = Config.Bind("Keys", "MuteAudio", KeyCode.A, "Mute all audio hotkey");
+			_keyHideHud = Config.Bind("Keys", "HideHud", KeyCode.S, "Hide HUD hotkey");
+			_keyFreeCursor = Config.Bind("Keys", "FreeCursor", KeyCode.W, "Free cursor hotkey");
+			_keyFastForward = Config.Bind("Keys", "FastForward", KeyCode.D, "Fast forward hotkey");
+			_keyNotebookRespawn = Config.Bind("Keys", "NotebookRespawn", KeyCode.Z, "Notebook respawn hotkey");
+			_keySkipLearning = Config.Bind("Keys", "SkipLearning", KeyCode.F, "Skip learning game hotkey");
+			// GUI'den tiklanir, hotkey yok (tus kalmadi)
+			_keyNoBully = Config.Bind("Keys", "NoBully", KeyCode.None, "No bully (menu only)");
+			_keySlowPrize = Config.Bind("Keys", "SlowPrize", KeyCode.None, "Slow first prize (menu only)");
+			_keyFreezeTimer = Config.Bind("Keys", "FreezeBaldiTimer", KeyCode.None, "Freeze Baldi timer (menu only)");
+			_fastForwardScale = Config.Bind("6_Extra", "FastForwardScale", 2.5f, "Fast forward time scale");
 			_bootsHeight = Config.Bind("6_Extra", "BootsHeight", 3f, "Spring boots jump height");
 
 			// Yeni hile tuşları (2.4.0)
@@ -177,6 +206,7 @@ namespace BaldiInfiniteBsoda
 			ExtraCheats.JumpMultiplier = Mathf.Clamp(_jumpMultiplier.Value, 1f, 8f);
 			ExtraCheats.FlySpeed = Mathf.Clamp(_flySpeed.Value, 1f, 40f);
 			ExtraCheats.BootsHeight = Mathf.Clamp(_bootsHeight.Value, 1f, 12f);
+			ExtraCheats.FastForwardScale = Mathf.Clamp(_fastForwardScale.Value, 1.1f, 8f);
 
 			// Her sahne değişiminde log + ilk sahnede açılış splash'i başlat.
 			UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
@@ -318,6 +348,10 @@ namespace BaldiInfiniteBsoda
 			ExtraCheats.ApplyPlaytimeSkip();
 			ExtraCheats.ApplyBoots();
 			ExtraCheats.ApplyAlarmControl();
+			ExtraCheats.ApplyNoPause();
+			ExtraCheats.ApplyNotebookRespawn();
+			ExtraCheats.ApplyNoBully();
+			ExtraCheats.ApplyFreezeBaldiTimer();
 		}
 
 		private void OnGUI()
@@ -368,6 +402,19 @@ namespace BaldiInfiniteBsoda
 			if (KeyDown(_keyBlackSky.Value)) ExtraCheats.ToggleBlackSky();
 			if (KeyDown(_keyAlarm.Value)) ExtraCheats.ToggleAlarmControl();
 			if (KeyDown(_keyLockDoors.Value)) ExtraCheats.LockAllDoors();
+
+			// Yeni hileler (2.7.0)
+			if (KeyDown(_keyInstantWin.Value)) ExtraCheats.InstantWin();
+			if (KeyDown(_keyNoPause.Value)) ExtraCheats.ToggleNoPause();
+			if (KeyDown(_keyMute.Value)) ExtraCheats.ToggleMuteAudio();
+			if (KeyDown(_keyHideHud.Value)) ExtraCheats.ToggleHideHud();
+			if (KeyDown(_keyFreeCursor.Value)) ExtraCheats.ToggleFreeCursor();
+			if (KeyDown(_keyFastForward.Value)) ExtraCheats.ToggleFastForward();
+			if (KeyDown(_keyNotebookRespawn.Value)) ExtraCheats.ToggleNotebookRespawn();
+			if (KeyDown(_keyNoBully.Value)) ExtraCheats.ToggleNoBully();
+			if (KeyDown(_keySlowPrize.Value)) ExtraCheats.ToggleSlowPrize();
+			if (KeyDown(_keySkipLearning.Value)) ExtraCheats.SkipLearning();
+			if (KeyDown(_keyFreezeTimer.Value)) ExtraCheats.ToggleFreezeBaldiTimer();
 		}
 
 		// Splash tamamen kaldırıldı (kullanıcı isteği): açılışta yazı gösterilmez.
@@ -478,6 +525,7 @@ namespace BaldiInfiniteBsoda
 		public void SetJumpMultiplier(float v) { _jumpMultiplier.Value = Mathf.Clamp(v, 1f, 8f); ExtraCheats.SetJumpMultiplier(_jumpMultiplier.Value); }
 		public void SetFlySpeed(float v) { _flySpeed.Value = Mathf.Clamp(v, 1f, 40f); ExtraCheats.FlySpeed = _flySpeed.Value; }
 		public void SetBootsHeight(float v) { _bootsHeight.Value = Mathf.Clamp(v, 1f, 12f); ExtraCheats.SetBootsHeight(_bootsHeight.Value); }
+		public void SetFastForwardScale(float v) { _fastForwardScale.Value = Mathf.Clamp(v, 1.1f, 8f); ExtraCheats.SetFastForwardScale(_fastForwardScale.Value); }
 
 		/// <summary>GUI slider'dan ayarları günceller + config'e yazar.</summary>
 		public void SetSpeed(float v) { _speedMultiplier.Value = Mathf.Clamp(v, 1f, 10f); ExtraCheats.SpeedMultiplier = _speedMultiplier.Value; }

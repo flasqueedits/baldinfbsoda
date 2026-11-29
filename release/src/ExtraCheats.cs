@@ -898,6 +898,228 @@ namespace BaldiInfiniteBsoda
 			}
 		}
 
+		// ======================================================================
+		// YENİ HİLELER (2.7.0) — gerçek oyun alanları
+		// ======================================================================
+
+		// ---------------------------------------------------------- anında kazan --
+		public static void InstantWin()
+		{
+			if (!GameAccess.HasGameController) return;
+			GameAccess.SetInt(GameAccess.Gc, new[] { "exitsReached" }, 3);
+			GameAccess.InvokeGc(new[] { "ExitReached" });
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Instant win triggered!", "Anında kazanç tetiklendi!"));
+		}
+
+		// ---------------------------------------------------------- no pause --
+		public static bool NoPauseActive { get; private set; }
+
+		public static void ToggleNoPause()
+		{
+			NoPauseActive = !NoPauseActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("No pause: ", "Duraklatma yok: ") + L.OnOff(NoPauseActive));
+		}
+
+		public static void ApplyNoPause()
+		{
+			if (!NoPauseActive || !GameAccess.HasGameController) return;
+			GameAccess.SetBool(GameAccess.Gc, new[] { "gamePaused", "mouseLocked" }, false);
+			GameAccess.InvokeGc(new[] { "UnpauseGame" });
+			// Pause menusunu gizle
+			SetObjectActive(GameAccess.Gc, "pauseMenu", false);
+			Time.timeScale = SlowMoActive ? SlowMoScale : 1f;
+		}
+
+		// ---------------------------------------------------------- mute audio --
+		public static bool MuteAudioActive { get; private set; }
+		private static readonly List<AudioSource> _mutedSources = new List<AudioSource>();
+
+		public static void ToggleMuteAudio()
+		{
+			MuteAudioActive = !MuteAudioActive;
+			if (MuteAudioActive)
+			{
+				_mutedSources.Clear();
+				foreach (var src in UnityEngine.Object.FindObjectsOfType<AudioSource>())
+				{
+					if (src == null || !src.enabled) continue;
+					_mutedSources.Add(src);
+					src.mute = true;
+				}
+			}
+			else
+			{
+				foreach (var src in _mutedSources)
+					if (src != null) src.mute = false;
+				_mutedSources.Clear();
+			}
+			// Oyunun muzik kaynaklarini da kapat
+			if (GameAccess.HasGameController)
+				foreach (var name in new[] { "chaseMusic", "schoolMusic", "learnMusic", "audioDevice" })
+					SetObjectActive(GameAccess.Gc, name, !MuteAudioActive);
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Mute audio: ", "Ses kapat: ") + L.OnOff(MuteAudioActive) +
+				" (" + _mutedSources.Count + ")");
+		}
+
+		// ---------------------------------------------------------- hide HUD --
+		public static bool HideHudActive { get; private set; }
+
+		public static void ToggleHideHud()
+		{
+			HideHudActive = !HideHudActive;
+			if (GameAccess.HasPlayer)
+				foreach (var name in new[] { "hud", "mobile1", "mobile2" })
+					SetObjectActive(GameAccess.Player, name, !HideHudActive);
+			if (GameAccess.HasGameController)
+				SetObjectActive(GameAccess.Gc, "reticle", !HideHudActive);
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Hide HUD: ", "HUD gizle: ") + L.OnOff(HideHudActive));
+		}
+
+		// ---------------------------------------------------------- free cursor --
+		public static bool FreeCursorActive { get; private set; }
+
+		public static void ToggleFreeCursor()
+		{
+			FreeCursorActive = !FreeCursorActive;
+			Cursor.lockState = FreeCursorActive ? CursorLockMode.None : CursorLockMode.Locked;
+			Cursor.visible = FreeCursorActive;
+			if (GameAccess.HasGameController)
+			{
+				GameAccess.SetBool(GameAccess.Gc, new[] { "mouseLocked" }, !FreeCursorActive);
+				GameAccess.InvokeGc(new[] { FreeCursorActive ? "UnlockMouse" : "LockMouse" });
+			}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Free cursor: ", "Serbest imleç: ") + L.OnOff(FreeCursorActive));
+		}
+
+		// ---------------------------------------------------------- fast forward --
+		public static bool FastForwardActive { get; private set; }
+		public static float FastForwardScale = 2.5f;
+
+		public static void ToggleFastForward()
+		{
+			FastForwardActive = !FastForwardActive;
+			if (FastForwardActive && SlowMoActive) ToggleSlowMo(); // cakismasin
+			Time.timeScale = FastForwardActive ? FastForwardScale : 1f;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Fast forward: ", "Hızlı ileri: ") + L.OnOff(FastForwardActive) +
+				(FastForwardActive ? " x" + FastForwardScale.ToString("0.0") : ""));
+		}
+
+		public static void SetFastForwardScale(float v)
+		{
+			FastForwardScale = Mathf.Clamp(v, 1.1f, 8f);
+			if (FastForwardActive) Time.timeScale = FastForwardScale;
+		}
+
+		// ---------------------------------------------------------- notebook respawn --
+		public static bool NotebookRespawnActive { get; private set; }
+
+		public static void ToggleNotebookRespawn()
+		{
+			NotebookRespawnActive = !NotebookRespawnActive;
+			Type t = AccessTools.TypeByName("NotebookScript");
+			if (t != null)
+				foreach (object obj in UnityEngine.Object.FindObjectsOfType(t))
+				{
+					var mb = obj as MonoBehaviour;
+					if (mb != null) SetFloatField(mb, "respawnTime", 0f);
+				}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Notebook respawn (instant): ", "Notebook yeniden doğma (anında): ") + L.OnOff(NotebookRespawnActive));
+		}
+
+		public static void ApplyNotebookRespawn()
+		{
+			if (!NotebookRespawnActive) return;
+			Type t = AccessTools.TypeByName("NotebookScript");
+			if (t == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(t))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb != null)
+				{
+					SetFloatField(mb, "respawnTime", 0f);
+					SetBoolField(mb, "up", true);
+				}
+			}
+		}
+
+		// ---------------------------------------------------------- no bully --
+		public static bool NoBullyActive { get; private set; }
+
+		public static void ToggleNoBully()
+		{
+			NoBullyActive = !NoBullyActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("No bully: ", "Zorba yok: ") + L.OnOff(NoBullyActive));
+		}
+
+		public static void ApplyNoBully()
+		{
+			if (!NoBullyActive) return;
+			Type t = AccessTools.TypeByName("BullyScript");
+			if (t == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(t))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb == null) continue;
+				SetBoolField(mb, "active", false);
+				SetBoolField(mb, "spoken", true);
+				SetFloatField(mb, "activeTime", 0f);
+			}
+		}
+
+		// ---------------------------------------------------------- slow first prize --
+		public static bool SlowPrizeActive { get; private set; }
+
+		public static void ToggleSlowPrize()
+		{
+			SlowPrizeActive = !SlowPrizeActive;
+			Type t = AccessTools.TypeByName("FirstPrizeScript");
+			if (t != null)
+				foreach (object obj in UnityEngine.Object.FindObjectsOfType(t))
+				{
+					var mb = obj as MonoBehaviour;
+					if (mb == null) continue;
+					SetFloatField(mb, "speed", SlowPrizeActive ? 0f : 8f);
+					SetFloatField(mb, "runSpeed", SlowPrizeActive ? 0f : 12f);
+					var agent = AccessTools.Field(t, "agent")?.GetValue(mb) as NavMeshAgent;
+					if (agent != null) agent.speed = SlowPrizeActive ? 0f : 8f;
+				}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Slow first prize: ", "Yavaş ödül: ") + L.OnOff(SlowPrizeActive));
+		}
+
+		// ---------------------------------------------------------- skip learning --
+		public static void SkipLearning()
+		{
+			if (!GameAccess.HasGameController) return;
+			bool was = GameAccess.GetBool(GameAccess.Gc, new[] { "learningActive" });
+			GameAccess.SetBool(GameAccess.Gc, new[] { "learningActive" }, false);
+			GameAccess.InvokeGc(new[] { "DeactivateLearningGame" });
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Learning game skipped", "Öğrenme oyunu atlandı") + (was ? " ✓" : ""));
+		}
+
+		// ---------------------------------------------------------- Baldi freeze timer --
+		public static bool FreezeBaldiTimerActive { get; private set; }
+
+		public static void ToggleFreezeBaldiTimer()
+		{
+			FreezeBaldiTimerActive = !FreezeBaldiTimerActive;
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("Freeze Baldi timer: ", "Baldi sayacı durdur: ") + L.OnOff(FreezeBaldiTimerActive));
+		}
+
+		public static void ApplyFreezeBaldiTimer()
+		{
+			if (!FreezeBaldiTimerActive) return;
+			Type t = AccessTools.TypeByName("BaldiScript");
+			if (t == null) return;
+			foreach (object obj in UnityEngine.Object.FindObjectsOfType(t))
+			{
+				var mb = obj as MonoBehaviour;
+				if (mb == null) continue;
+				SetFloatField(mb, "timeToMove", 99999f);
+				SetFloatField(mb, "baldiWait", 99999f);
+				SetFloatField(mb, "baldiSpeedScale", 0f);
+			}
+		}
+
 		/// <summary>Sahne değiştiğinde cache'leri temizle (yeni NPC/Player örnekleri için).</summary>
 		public static void OnSceneChanged()
 		{
@@ -934,6 +1156,15 @@ namespace BaldiInfiniteBsoda
 			if (BootsActive) ToggleBoots();
 			if (BlackSkyActive) ToggleBlackSky();
 			if (AlarmControlActive) ToggleAlarmControl();
+			if (NoPauseActive) ToggleNoPause();
+			if (MuteAudioActive) ToggleMuteAudio();
+			if (HideHudActive) ToggleHideHud();
+			if (FreeCursorActive) ToggleFreeCursor();
+			if (FastForwardActive) ToggleFastForward();
+			if (NotebookRespawnActive) ToggleNotebookRespawn();
+			if (NoBullyActive) ToggleNoBully();
+			if (SlowPrizeActive) ToggleSlowPrize();
+			if (FreezeBaldiTimerActive) ToggleFreezeBaldiTimer();
 			if (!float.IsNaN(_origGravityY)) Physics.gravity = new Vector3(0f, _origGravityY, 0f);
 			Time.timeScale = 1f;
 		}
