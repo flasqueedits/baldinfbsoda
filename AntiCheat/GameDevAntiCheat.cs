@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -200,9 +200,9 @@ namespace GameDev.AntiCheat
 				if (playerType == null && gcType == null) return;
 
 				UnityEngine.Object[] players = playerType != null
-					? FindObjectsOfType(playerType) : new UnityEngine.Object[0];
+					? FindObjectsByTypeSafe(playerType) : new UnityEngine.Object[0];
 				UnityEngine.Object[] gcs = gcType != null
-					? FindObjectsOfType(gcType) : new UnityEngine.Object[0];
+					? FindObjectsByTypeSafe(gcType) : new UnityEngine.Object[0];
 
 				foreach (var obj in players)
 				{
@@ -224,7 +224,7 @@ namespace GameDev.AntiCheat
 
 		// ---------------------------------------------------------- yardımcılar --
 
-		private static UnityEngine.Object[] FindObjectsOfType(Type t)
+		private static UnityEngine.Object[] FindObjectsByTypeSafe(Type t)
 		{
 			var list = new List<UnityEngine.Object>();
 			foreach (var o in UnityEngine.Object.FindObjectsOfType(typeof(GameObject)))
