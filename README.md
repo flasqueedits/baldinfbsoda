@@ -51,6 +51,7 @@ ile bulunur; Assembly-CSharp'a compile-time bağımlılık yoktur.
 | **U** | Yaylı Ayakkabı | `bootsActive` + zıplama yüksekliği (slider 1-12) |
 | **I** | Kara Gökyüzü | Oyunun `blackSky` materyalini aç/kapat |
 | **O** | Alarm Kontrolü | Alarmı hemen çalar, `lifeSpan`=∞ yapar (bitmez) |
+| **L** | **Tüm Kapıları Kilitle** | Tüm kapıları süresiz kilitler (`bDoorLocked=true`, `LockDoor(99999)`) ve tüm çıkışları alçaltır |
 
 **Diğer kontroller:** `Delete` menü, `F10` konsol overlay, menüdeki **Ayarlar**
 slider'ları ile hız/yavaşlık/eşya ID/FOV/ses perdesi/notebook/atlama/uçma hızı

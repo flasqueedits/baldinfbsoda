@@ -8,6 +8,8 @@ YENI (2.6.0) - SLOP disi, gercek Mono Baldi hileleri:
 - Yayli Ayakkabi (U): bootsActive + ziplama yuksekligi (slider 1-12)
 - Kara Gokyuzu (I): PlayerScript.blackSky materyali ac/kapat
 - Alarm Kontrolu (O): alarmi hemen cal, lifeSpan=inf (bitmez)
+- TUM KAPILARI KILITLE (L): butun kapilar sureli kilitlenir (bDoorLocked=true,
+  LockDoor(99999)) ve butun cikislar alcaltilir (EntranceScript.Lower). MENUDE BUTON VAR.
 - SLOP'a ozel hileler ve Mono build calismasi TAMAMEN KALDIRILDI.
 
 ONCEKI (2.5.0):

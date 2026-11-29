@@ -636,6 +636,48 @@ namespace BaldiInfiniteBsoda
 				L.C(", entrances raised: ", ", çıkışlar kaldırıldı: ") + entrances);
 		}
 
+		/// <summary>
+		/// TÜM kapıları kilitler ve çıkışları alçaltır (kaçışı engeller).
+		/// DoorScript: bDoorLocked=true + LockDoor(99999) — süresiz kilit.
+		/// EntranceScript: Lower() — çıkışlar aşağı iner, ulaşılamaz olur.
+		/// </summary>
+		public static void LockAllDoors(int seconds = 99999)
+		{
+			int doors = 0, entrances = 0;
+			Type doorType = AccessTools.TypeByName("DoorScript");
+			if (doorType != null)
+			{
+				foreach (object obj in UnityEngine.Object.FindObjectsOfType(doorType))
+				{
+					var mb = obj as MonoBehaviour;
+					if (mb == null) continue;
+					SetBoolField(mb, "bDoorLocked", true);
+					// LockDoor(float saniye) metodu varsa uzun süreli kilitle
+					try
+					{
+						MethodInfo lockM = AccessTools.Method(doorType, "LockDoor");
+						if (lockM != null && lockM.GetParameters().Length == 1)
+							lockM.Invoke(mb, new object[] { (float)seconds });
+					}
+					catch { }
+					doors++;
+				}
+			}
+			Type entranceType = AccessTools.TypeByName("EntranceScript");
+			if (entranceType != null)
+			{
+				foreach (object obj in UnityEngine.Object.FindObjectsOfType(entranceType))
+				{
+					var mb = obj as MonoBehaviour;
+					if (mb == null) continue;
+					GameAccess.InvokeOn(mb, new[] { "Lower" });
+					entrances++;
+				}
+			}
+			BaldiInfiniteBsodaPlugin.LogBoth(L.C("ALL DOORS LOCKED: ", "TÜM KAPILAR KİLİTLENDİ: ") + doors +
+				L.C(" doors, ", " kapı, ") + entrances + L.C(" exits lowered.", " çıkış alçaltıldı."));
+		}
+
 		public static void TeleportToExit(int index = 0)
 		{
 			if (!GameAccess.HasGameController) return;

@@ -447,6 +447,15 @@ namespace BaldiInfiniteBsoda
 			GUILayout.EndHorizontal();
 
 			GUILayout.BeginHorizontal();
+			GUILayout.Label(L.C("LOCK ALL DOORS:", "TÜM KAPILARI KİLİTLE:"), _rowStyle, GUILayout.Width(180));
+			GUILayout.Label("[L]", _rowStyle, GUILayout.Width(46));
+			var prevL = GUI.color;
+			GUI.color = new Color(1f, 0.5f, 0.5f);
+			if (GUILayout.Button(L.C("LOCK!", "KİLİTLE!"), GUILayout.Width(110))) ExtraCheats.LockAllDoors();
+			GUI.color = prevL;
+			GUILayout.EndHorizontal();
+
+			GUILayout.BeginHorizontal();
 			GUILayout.Label(L.C("Reset guilt / timer (R):", "Suçluluk / süre sıfırla (R):"), _rowStyle, GUILayout.Width(180));
 			GUILayout.Label("[R]", _rowStyle, GUILayout.Width(46));
 			var prevR = GUI.color;

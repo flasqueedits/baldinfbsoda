@@ -73,6 +73,7 @@ namespace BaldiInfiniteBsoda
 		private ConfigEntry<KeyCode> _keyBoots;
 		private ConfigEntry<KeyCode> _keyBlackSky;
 		private ConfigEntry<KeyCode> _keyAlarm;
+		private ConfigEntry<KeyCode> _keyLockDoors;
 		private ConfigEntry<float> _bootsHeight;
 
 		// Yeni hile config'leri (2.4.0)
@@ -126,6 +127,7 @@ namespace BaldiInfiniteBsoda
 			_keyBoots = Config.Bind("Keys", "Boots", KeyCode.U, "Spring boots hotkey");
 			_keyBlackSky = Config.Bind("Keys", "BlackSky", KeyCode.I, "Black sky hotkey");
 			_keyAlarm = Config.Bind("Keys", "AlarmControl", KeyCode.O, "Alarm clock control hotkey");
+			_keyLockDoors = Config.Bind("Keys", "LockAllDoors", KeyCode.L, "Lock ALL doors + lower exits hotkey");
 			_bootsHeight = Config.Bind("6_Extra", "BootsHeight", 3f, "Spring boots jump height");
 
 			// Yeni hile tuşları (2.4.0)
@@ -365,6 +367,7 @@ namespace BaldiInfiniteBsoda
 			if (KeyDown(_keyBoots.Value)) ExtraCheats.ToggleBoots();
 			if (KeyDown(_keyBlackSky.Value)) ExtraCheats.ToggleBlackSky();
 			if (KeyDown(_keyAlarm.Value)) ExtraCheats.ToggleAlarmControl();
+			if (KeyDown(_keyLockDoors.Value)) ExtraCheats.LockAllDoors();
 		}
 
 		// Splash tamamen kaldırıldı (kullanıcı isteği): açılışta yazı gösterilmez.
