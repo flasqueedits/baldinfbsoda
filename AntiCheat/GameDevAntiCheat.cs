@@ -84,6 +84,13 @@ namespace GameDev.AntiCheat
 		};
 
 		/// <summary>
+		/// EN KATI MOD (varsayılan AÇIK): BepInEx kurulu GÖRÜLÜR GÖRMEZ oyunu engelle.
+		/// Plugin GUID'si veya hile dosyası aramaya gerek yok — BepInEx'in kendisi yasaklı.
+		/// Kendi oyununda BepInEx kullanıyorsan false yap.
+		/// </summary>
+		public static bool BlockAnyBepInEx = true;
+
+		/// <summary>
 		/// ORİJİNAL Assembly-CSharp.dll SHA256 hash'leri (BOŞSA hash kontrolü atlanır).
 		/// Geliştirici: oyunun TEMİZ dll'inin hash'ini buraya koy. Birisi dll'i
 		/// değiştirip hile eklerse hash uyuşmaz -> oyun açılmaz.
@@ -118,6 +125,19 @@ namespace GameDev.AntiCheat
 		{
 			yield return null;
 			yield return new WaitForSeconds(3f); // oyun tam oturuncaya kadar bekle
+
+			ScanBepInExInstallation();  // BepInEx'i GÖRÜR GÖRMEZ engelle (en katı mod)
+			if (Findings.Count > 0)
+			{
+				// BepInEx görüldü — diğer taramalara gerek yok, direkt engelle.
+				foreach (string f in Findings)
+				{
+					Debug.Log("[ANTI-CHEAT] " + f);
+					try { OnCheatDetected?.Invoke(f); } catch { }
+				}
+				ShowWarningAndBlock();
+				yield break;
+			}
 
 			ScanPluginGuids();
 			ScanPluginFiles();
@@ -176,6 +196,38 @@ namespace GameDev.AntiCheat
 				UnityEditor.EditorApplication.isPlaying = false;
 #endif
 			}
+		}
+
+		/// <summary>
+		/// 0) BepInEx KURULUMUNUN KENDİSİNİ tespit et — görür görmez engelle.
+		/// Aranan izler: BepInEx/ klasörü, core/BepInEx.dll, doorstop_config.ini,
+		/// winhttp.dll proxy'si, Chainloader tipi (bellekte).
+		/// </summary>
+		private void ScanBepInExInstallation()
+		{
+			if (!BlockAnyBepInEx) return;
+			try
+			{
+				string root = Directory.GetParent(Application.dataPath)?.FullName;
+				if (string.IsNullOrEmpty(root)) return;
+
+				if (Directory.Exists(Path.Combine(root, "BepInEx")))
+					Add("BEPINEX TESPİT EDİLDİ: BepInEx/ klasörü mevcut");
+
+				if (File.Exists(Path.Combine(root, "BepInEx", "core", "BepInEx.dll")))
+					Add("BEPINEX TESPİT EDİLDİ: core/BepInEx.dll");
+
+				if (File.Exists(Path.Combine(root, "doorstop_config.ini")))
+					Add("BEPINEX TESPİT EDİLDİ: doorstop_config.ini");
+
+				if (File.Exists(Path.Combine(root, "winhttp.dll")))
+					Add("BEPINEX/DOORSTOP TESPİT EDİLDİ: winhttp.dll");
+
+				// Bellekte Chainloader tipi varsa BepInEx çalışıyor demek
+				if (FindTypeInLoadedAssemblies("BepInEx.Bootstrap.Chainloader") != null)
+					Add("BEPINEX ÇALIŞIYOR: Chainloader bellekte yüklü");
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] BepInEx scan: " + e.Message); }
 		}
 
 		/// <summary>

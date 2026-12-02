@@ -42,6 +42,7 @@ mağdur olmaz — kendi oyunlarına bu dosyayı koyarak hile kullanımını gör
 
 | # | Yöntem | Ne arar |
 |---|---|---|
+| 0 | `ScanBepInExInstallation()` | **BepInEx'i görür görmez engeller** — `BepInEx/` klasörü, `core/BepInEx.dll`, `doorstop_config.ini`, `winhttp.dll` veya bellekteki Chainloader yeterli; diğer taramaya girmeden uyarı + kapat |
 | 1 | `ScanPluginGuids()` | Yüklü BepInEx plugin GUID'lerini bilinen hile GUID listesiyle karşılaştırır (reflection) |
 | 2 | `ScanPluginFiles()` | `BepInEx/plugins` altındaki şüpheli DLL adlarını tarar |
 | 3 | `ScanHarmonyPatches()` | Oyun assembly'sine (`Assembly-CSharp`) Harmony ile patch atılmış metodları bulur (reflection) |
