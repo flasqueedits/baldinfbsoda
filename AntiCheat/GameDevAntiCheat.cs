@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using UnityEngine;
 
 namespace GameDev.AntiCheat
@@ -82,6 +83,15 @@ namespace GameDev.AntiCheat
 			// "com.xyz.somehack",
 		};
 
+		/// <summary>
+		/// ORİJİNAL Assembly-CSharp.dll SHA256 hash'leri (BOŞSA hash kontrolü atlanır).
+		/// Geliştirici: oyunun TEMİZ dll'inin hash'ini buraya koy. Birisi dll'i
+		/// değiştirip hile eklerse hash uyuşmaz -> oyun açılmaz.
+		/// Hash alma: powershell "Get-FileHash Assembly-CSharp.dll -Algorithm SHA256"
+		/// </summary>
+		public static readonly string[] TrustedAssemblyHashes = new string[0];
+		// Örnek: "A1B2C3D4E5F6...64 haneli SHA256...",
+
 		/// <summary>Şüpheli DLL dosya adı parçaları.</summary>
 		private static readonly string[] SuspiciousFileNames =
 		{
@@ -113,6 +123,7 @@ namespace GameDev.AntiCheat
 			ScanPluginFiles();
 			ScanHarmonyPatches();
 			ScanSuspiciousGameValues();
+			ScanAssemblyCode();   // Assembly-CSharp.dll içine gömülen hile kodları
 
 			if (Findings.Count == 0)
 			{
@@ -287,6 +298,118 @@ namespace GameDev.AntiCheat
 				}
 			}
 			catch (Exception e) { Debug.Log("[GameDevAntiCheat] Value scan: " + e.Message); }
+		}
+
+		/// <summary>
+		/// 5) Assembly-CSharp.dll içine DOĞRUDAN yazılmış hile kodlarını tespit et.
+		/// Bazı kişiler BepInEx plugin'i yerine oyunun kendi assembly'sini
+		/// değiştirip hile metodları ekler — bunları yakalar:
+		///   - Şüpheli tip/metot/alan adları (Cheat, Hack, Godmode, NoClip, ...)
+		///   - DLL içindeki şüpheli string'ler (ASCII + UTF-16)
+		///   - Bilinen hile GUID'lerinin assembly içinde geçmesi
+		/// </summary>
+		private void ScanAssemblyCode()
+		{
+			try
+			{
+				// 1) Assembly-CSharp assembly'sini bul
+				Assembly asm = null;
+				foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+				{
+					string n = a.GetName().Name ?? "";
+					if (n.StartsWith("Assembly-CSharp", StringComparison.OrdinalIgnoreCase))
+					{ asm = a; break; }
+				}
+				if (asm == null) return;
+
+				string[] suspectWords =
+				{
+					"cheat", "hack", "godmode", "noclip", "wallhack", "infinite",
+					"speedhack", "aimbot", "teleport", "autocollect", "freecam",
+					"modconsole", "cheatmenu", "extracheats"
+				};
+
+				// 2) Tip/metot/alan adlarında şüpheli kelime ara
+				int found = 0;
+				foreach (Type t in asm.GetTypes())
+				{
+					if (ContainsAny(t.Name, suspectWords))
+					{
+						Add("ASSEMBLY'DE ŞÜPHELİ TİP: " + t.FullName);
+						if (++found >= 10) break;
+					}
+					foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
+					                               BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+					{
+						if (ContainsAny(m.Name, suspectWords))
+						{
+							Add("ASSEMBLY'DE ŞÜPHELİ METOT: " + t.Name + "." + m.Name + "()");
+							if (++found >= 10) break;
+						}
+					}
+					foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
+					                              BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+					{
+						if (ContainsAny(f.Name, suspectWords))
+						{
+							Add("ASSEMBLY'DE ŞÜPHELİ ALAN: " + t.Name + "." + f.Name);
+							if (++found >= 10) break;
+						}
+					}
+					if (found >= 10) break;
+				}
+
+				// 3) DLL dosyasının içindeki string'leri tara (reflection atlayan kodları da yakalar)
+				try
+				{
+					string dllPath = Path.Combine(Application.dataPath, "Managed", "Assembly-CSharp.dll");
+					if (File.Exists(dllPath))
+					{
+						byte[] bytes = File.ReadAllBytes(dllPath);
+
+						// 0) Orijinal hash doğrulaması (geliştirici hash girdiyse)
+						if (TrustedAssemblyHashes.Length > 0)
+						{
+							string hash;
+							using (var sha = SHA256.Create())
+								hash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
+							bool trusted = TrustedAssemblyHashes.Any(h =>
+								string.Equals(h.Replace("-", "").Trim(), hash, StringComparison.OrdinalIgnoreCase));
+							if (!trusted)
+								Add("ASSEMBLY-CSHARP.DLL DEĞİŞTİRİLMİŞ! SHA256=" + hash);
+						}
+
+						string ascii = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(bytes);
+						string utf16 = System.Text.Encoding.Unicode.GetString(bytes);
+						int stringHits = 0;
+						foreach (string w in suspectWords)
+						{
+							if (ascii.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0 ||
+							    utf16.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)
+							{
+								Add("ASSEMBLY STRINGS'İNDE ŞÜPHELİ KELİME: " + w);
+								if (++stringHits >= 6) break;
+							}
+						}
+						// Bilinen hile GUID'leri assembly içinde geçiyor mu?
+						foreach (string guid in KnownCheatGuids)
+						{
+							if (ascii.IndexOf(guid, StringComparison.OrdinalIgnoreCase) >= 0 ||
+							    utf16.IndexOf(guid, StringComparison.OrdinalIgnoreCase) >= 0)
+								Add("ASSEMBLY İÇİNDE HİLE ID'Sİ: " + guid);
+						}
+					}
+				}
+				catch { }
+			}
+			catch (Exception e) { Debug.Log("[GameDevAntiCheat] Assembly scan: " + e.Message); }
+		}
+
+		private static bool ContainsAny(string name, string[] words)
+		{
+			foreach (string w in words)
+				if (name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+			return false;
 		}
 
 		// ---------------------------------------------------------- yardımcılar --

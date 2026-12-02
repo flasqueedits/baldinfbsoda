@@ -46,6 +46,19 @@ mağdur olmaz — kendi oyunlarına bu dosyayı koyarak hile kullanımını gör
 | 2 | `ScanPluginFiles()` | `BepInEx/plugins` altındaki şüpheli DLL adlarını tarar |
 | 3 | `ScanHarmonyPatches()` | Oyun assembly'sine (`Assembly-CSharp`) Harmony ile patch atılmış metodları bulur (reflection) |
 | 4 | `ScanSuspiciousGameValues()` | Anormal değerleri kontrol eder: aşırı hız, godmode alanları, finaleMode, sıfırlanmış zorla-tutma flag'leri |
+| 5 | `ScanAssemblyCode()` | **Assembly-CSharp.dll içine doğrudan yazılmış hile kodlarını** bulur: şüpheli tip/metot/alan adları (Cheat, Godmode, NoClip...), DLL içindeki şüpheli string'ler ve gömülü hile ID'leri |
+| 6 | `TrustedAssemblyHashes` | Geliştirici temiz DLL'in SHA256 hash'ini girerse, DLL değiştirildiğinde oyunu kapatır |
+
+### Assembly-CSharp'a direkt yazılan hileler (Pat0s vakası)
+
+Bazı kişiler BepInEx plugin'i yerine oyunun kendi `Assembly-CSharp.dll`'ini
+değiştirip hile metotları ekler. Modül bunları 3 yolla yakalar:
+1. Reflection ile şüpheli isimli tipleri/metotları/alanları tarar
+2. DLL'in ham byte'larında (ASCII + UTF-16) şüpheli kelimeleri arar
+3. İstersen temiz DLL'in hash'ini `TrustedAssemblyHashes` dizisine koyarsın —
+   en küçük değişiklik bile yakalanır
+
+Hash alma: `powershell "Get-FileHash Assembly-CSharp.dll -Algorithm SHA256"`
 
 ## Cheat ID Watchers (ID bakıcı)
 
